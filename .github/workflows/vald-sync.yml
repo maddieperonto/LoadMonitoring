@@ -47,5 +47,5 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           VALD_FROM_DATE: ${{ github.event.inputs.from_date }}
         run: |
-          Rscript -e "install.packages(c('httr2','jsonlite','dplyr','lubridate','stringr'), repos='https://packagemanager.posit.co/cran/__linux__/noble/latest')"
+          Rscript -e "install.packages(c('httr2','jsonlite','dplyr','lubridate'), repos='https://packagemanager.posit.co/cran/__linux__/noble/latest')"
           Rscript scripts/vald_sync.R

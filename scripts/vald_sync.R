@@ -6,7 +6,6 @@ library(httr2)
 library(jsonlite)
 library(dplyr)
 library(lubridate)
-library(stringr)
 
 VALD_CLIENT_ID       <- Sys.getenv("VALD_CLIENT_ID")
 VALD_CLIENT_SECRET   <- Sys.getenv("VALD_CLIENT_PASSWORD")
