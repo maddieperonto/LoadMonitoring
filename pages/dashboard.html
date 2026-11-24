@@ -1020,26 +1020,36 @@ td.ok{color:#15803D;font-weight:600}td.warn{color:#92400E;font-weight:600}td.dan
 
 <!-- WEEKLY BREAKDOWN -->
 <div class="page" id="pg-weeklybreakdown">
-  <div class="sel-row" style="margin-bottom:16px">
+  <div class="sel-row" style="margin-bottom:10px;flex-wrap:wrap;row-gap:10px">
     <select class="data-sel" id="weeklybd-pos-sel" onchange="renderWeeklyBreakdown()" style="min-width:200px"></select>
     <select class="data-sel" id="weeklybd-name-sel" onchange="renderWeeklyBreakdown()" style="min-width:220px"></select>
+    <input type="date" class="data-sel" id="weeklybd-from-sel" onchange="renderWeeklyBreakdown()" style="min-width:150px" title="Start date (leave blank for Jan 23, 2026)">
+    <span style="color:var(--text3);font-size:12px;align-self:center">to</span>
+    <input type="date" class="data-sel" id="weeklybd-to-sel" onchange="renderWeeklyBreakdown()" style="min-width:150px" title="End date (leave blank for today)">
   </div>
-  <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Summer Week 1 through the current week — grows automatically as new weeks sync.</div>
+  <div class="sel-row" style="margin-bottom:12px;flex-wrap:wrap;row-gap:6px;gap:6px">
+    <button class="slru-tab" onclick="setWeeklyBdRange('all')">All (since 1/23/26)</button>
+    <button class="slru-tab" onclick="setWeeklyBdRange('spring')">Spring</button>
+    <button class="slru-tab" onclick="setWeeklyBdRange('summer')">Summer</button>
+    <button class="slru-tab" onclick="setWeeklyBdRange('camp')">Fall Camp / Season</button>
+    <button class="slru-tab" onclick="setWeeklyBdRange('last4')">Last 4 weeks</button>
+  </div>
+  <div id="weeklybd-range-note" style="font-size:11px;color:var(--text3);margin-bottom:10px">Spring Week 1 (Jan 23, 2026) through the current week — grows automatically as new weeks sync. Pick a start/end date or a quick range above; weeks at the edge of a range only include sessions inside it.</div>
   <div class="panel">
     <div class="panel-title" id="weeklybd-chart-title"><i class="ti ti-chart-bar"></i>Weekly Breakdown</div>
-    <div class="chart-wrap h320"><canvas id="weeklybd-chart"></canvas></div>
+    <div class="chart-wrap h320" style="overflow-x:auto"><div id="weeklybd-chart-inner" style="height:100%"><canvas id="weeklybd-chart"></canvas></div></div>
   </div>
   <div class="panel">
     <div class="panel-title" id="weeklybd-split-load-title"><i class="ti ti-chart-bar"></i>Player Load (AU)</div>
-    <div class="chart-wrap" style="height:280px"><canvas id="weeklybd-split-load"></canvas></div>
+    <div class="chart-wrap" style="height:280px;overflow-x:auto"><div id="weeklybd-split-load-inner" style="height:100%"><canvas id="weeklybd-split-load"></canvas></div></div>
   </div>
   <div class="panel">
     <div class="panel-title" id="weeklybd-split-hsd-title"><i class="ti ti-chart-bar"></i>High Speed Distance (yd)</div>
-    <div class="chart-wrap" style="height:280px"><canvas id="weeklybd-split-hsd"></canvas></div>
+    <div class="chart-wrap" style="height:280px;overflow-x:auto"><div id="weeklybd-split-hsd-inner" style="height:100%"><canvas id="weeklybd-split-hsd"></canvas></div></div>
   </div>
   <div class="panel">
     <div class="panel-title" id="weeklybd-split-effort-title"><i class="ti ti-chart-bar"></i>Accel / Decel Total Efforts</div>
-    <div class="chart-wrap" style="height:280px"><canvas id="weeklybd-split-effort"></canvas></div>
+    <div class="chart-wrap" style="height:280px;overflow-x:auto"><div id="weeklybd-split-effort-inner" style="height:100%"><canvas id="weeklybd-split-effort"></canvas></div></div>
   </div>
   <div class="panel">
     <div class="panel-title"><i class="ti ti-table"></i>Weekly Summary</div>
@@ -3183,24 +3193,94 @@ window.initWeeklyBreakdown=function(){
 // convention already used by the Load Ramp panel (getSlruWeekActuals) — so a bye week
 // or a smaller position group doesn't skew the number. For a single player, this
 // collapses to just their own weekly totals.
-function getWeeklyBreakdownRows(pos,name){
+// Weeks shown on this tab: Spring Week 1 (the PH.ss phase start, Jan 23 2026) → Summer →
+// Fall Camp / season, in order. Spring and Summer fill in any week with no synced data
+// between their first and last week so the timeline has no silent holes.
+function wkbAllWeeks(){
+  const fill=(arr,pre)=>{
+    if(!arr.length)return[];
+    const ns=arr.map(w=>parseInt(w.replace(/\D/g,''))),lo=Math.min(...ns),hi=Math.max(...ns);
+    return Array.from({length:hi-lo+1},(_,i)=>`${pre} W${lo+i}`);
+  };
+  return[...fill(spWks,'Sp'),...fill(suWks,'Su'),...fcWks];
+}
+// First and last calendar day (local midnight ms) of a phase-week key, mirroring phWk().
+function wkbSpanMs(wk){
+  const day=86400000,ph=wk.slice(0,2),n=parseInt(wk.replace(/\D/g,''));
+  const at=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
+  if(ph==='Fc'){
+    const st=PH.cs,toMon=(8-st.getDay())%7;
+    const firstMon=new Date(st.getFullYear(),st.getMonth(),st.getDate()+toMon);
+    if(n===1)return[at(st),at(firstMon)-day];
+    const s0=new Date(firstMon.getFullYear(),firstMon.getMonth(),firstMon.getDate()+7*(n-2));
+    return[at(s0),at(s0)+6*day];
+  }
+  const base=ph==='Sp'?PH.ss:ph==='Su'?PH.us:PH.fs;
+  const s0=new Date(base.getFullYear(),base.getMonth(),base.getDate()+7*(n-1));
+  const phEnd=ph==='Sp'?at(PH.se):ph==='Su'?at(PH.ue):at(PH.fe); // last week is cut off where the phase ends
+  return[at(s0),Math.min(at(s0)+6*day,phEnd)];
+}
+const _wkbFmt=ms=>{const d=new Date(ms);return`${d.getMonth()+1}/${d.getDate()}`;};
+
+// For a position, mirrors the same "average per active (non-Rehab) player that week"
+// convention already used by the Load Ramp panel (getSlruWeekActuals) — so a bye week
+// or a smaller position group doesn't skew the number. For a single player, this
+// collapses to just their own weekly totals. fromMs/toMs (optional) limit it to sessions
+// in that date range and drop weeks that fall entirely outside it.
+function getWeeklyBreakdownRows(pos,name,fromMs,toMs){
   const dbPos=SLRU_POS_MAP[pos]||pos;
   const relevant=name?PLAYERS.filter(p=>p.name===name):PLAYERS.filter(p=>p.pos===dbPos);
-  return SLRU_WEEKS.map(wk=>{
-    const nonRehab=p=>p.sessions.filter(s=>s.wk===wk&&s.tag!=='Rehab'&&(name||!isGroupViewExcluded(s,p.name)));
+  const inRange=s=>{
+    if(fromMs==null&&toMs==null)return true;
+    const ms=dateToMs(s.date);if(ms==null)return false;
+    return(fromMs==null||ms>=fromMs)&&(toMs==null||ms<=toMs);
+  };
+  return wkbAllWeeks().map(wk=>{
+    const[wS,wE]=wkbSpanMs(wk);
+    if(fromMs!=null&&wE<fromMs)return null;
+    if(toMs!=null&&wS>toMs)return null;
+    const nonRehab=p=>p.sessions.filter(s=>s.wk===wk&&s.tag!=='Rehab'&&inRange(s)&&(name||!isGroupViewExcluded(s,p.name)));
     const active=relevant.filter(p=>nonRehab(p).length>0);
     const sum=field=>relevant.reduce((t,p)=>t+nonRehab(p).reduce((st,s)=>st+(s[field]||0),0),0);
     const avg=field=>active.length?sum(field)/active.length:null;
     const sessionCount=relevant.reduce((t,p)=>t+nonRehab(p).length,0);
     const maxVs=relevant.flatMap(p=>nonRehab(p).map(s=>s.maxV||0)).filter(v=>v>0);
     return{
-      wk,sessionCount,
+      wk,wS,wE,sessionCount,
       load:avg('load'),dist:avg('dist'),
       hsd1216:avg('hsr12'),hsd16:avg('hsr'),
       accel:avg('accel'),decel:avg('decel'),
       maxV:maxVs.length?Math.max(...maxVs):null,
     };
-  });
+  }).filter(Boolean);
+}
+
+// Quick date-range buttons for the Weekly Breakdown (fills the two date pickers).
+window.setWeeklyBdRange=function(kind){
+  const fromEl=document.getElementById('weeklybd-from-sel'),toEl=document.getElementById('weeklybd-to-sel');
+  const iso=ms=>{const d=new Date(ms);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+  const all=wkbAllWeeks();
+  const span=pre=>{const w=all.filter(x=>x.startsWith(pre));return w.length?[wkbSpanMs(w[0])[0],wkbSpanMs(w[w.length-1])[1]]:null;};
+  let r=null;
+  if(kind==='all'){fromEl.value='';toEl.value='';renderWeeklyBreakdown();return;}
+  if(kind==='spring')r=span('Sp');
+  else if(kind==='summer')r=span('Su');
+  else if(kind==='camp')r=span('Fc');
+  else if(kind==='last4'){
+    const end=Math.min(Date.now(),all.length?wkbSpanMs(all[all.length-1])[1]:Date.now());
+    const d=new Date(end);r=[new Date(d.getFullYear(),d.getMonth(),d.getDate()-27).getTime(),end];
+  }
+  if(!r)return;
+  fromEl.value=iso(r[0]);toEl.value=iso(r[1]);
+  renderWeeklyBreakdown();
+};
+
+const WEEKLYBD_VISIBLE_WEEKS=14;
+function rows_note(fromMs,toMs){
+  const f=ms=>new Date(ms).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  const base='Spring Week 1 (Jan 23, 2026) through the current week — grows automatically as new weeks sync. Pick a start/end date or a quick range above; weeks at the edge of a range only include sessions inside it.';
+  if(fromMs==null&&toMs==null)return base;
+  return`<b>Showing ${fromMs!=null?f(fromMs):'Jan 23, 2026'} – ${toMs!=null?f(toMs):'today'}.</b> Weeks at the edge of the range only include sessions inside it.`;
 }
 
 window.renderWeeklyBreakdown=function(){
@@ -3218,7 +3298,14 @@ window.renderWeeklyBreakdown=function(){
   document.getElementById('weeklybd-split-hsd-title').innerHTML=`<i class="ti ti-chart-bar"></i>${titleLbl} — High Speed Distance (yd)`;
   document.getElementById('weeklybd-split-effort-title').innerHTML=`<i class="ti ti-chart-bar"></i>${titleLbl} — Accel / Decel Total Efforts`;
 
-  const rows=getWeeklyBreakdownRows(pos,name);
+  const fromMs=inputDateToMs(document.getElementById('weeklybd-from-sel').value);
+  const toMs=inputDateToMs(document.getElementById('weeklybd-to-sel').value);
+  if(fromMs!=null&&toMs!=null&&fromMs>toMs){
+    document.getElementById('weeklybd-range-note').innerHTML='<span style="color:var(--red,#C0392B)">The start date is after the end date — swap them.</span>';
+  }else{
+    document.getElementById('weeklybd-range-note').innerHTML=`${rows_note(fromMs,toMs)}`;
+  }
+  const rows=getWeeklyBreakdownRows(pos,name,fromMs,toMs);
   const labels=rows.map(r=>slruWkShort(r.wk));
   const loads=rows.map(r=>r.load);
   const accel=rows.map(r=>r.accel);
@@ -3228,6 +3315,10 @@ window.renderWeeklyBreakdown=function(){
 
   const dlBaseMain={font:{size:9,family:'DM Mono',weight:'bold'},formatter:v=>v!=null?(Math.round(v*10)/10).toLocaleString():''};
 
+  // Spring → now is 30+ weeks, so size each week to fit ~14 across the panel and let the
+  // chart scroll sideways for the rest (opens on the most recent weeks).
+  ['weeklybd-chart-inner','weeklybd-split-load-inner','weeklybd-split-hsd-inner','weeklybd-split-effort-inner']
+    .forEach(id=>sizeScrollChart(id,rows.length,WEEKLYBD_VISIBLE_WEEKS));
   if(_weeklyBdChart){_weeklyBdChart.destroy();_weeklyBdChart=null;}
   _weeklyBdChart=new Chart(document.getElementById('weeklybd-chart'),{
     data:{
@@ -3315,7 +3406,7 @@ window.renderWeeklyBreakdown=function(){
   });
 
   // ── Weekly Summary table ──
-  const wkLbl=r=>`${slruWkParts(r.wk).join(' — ')}${r.wk===SLRU_CURR_WK?' <span style="color:var(--uf-orange);font-size:10px;font-weight:800">(Current)</span>':''}`;
+  const wkLbl=r=>`${slruWkParts(r.wk).join(' — ')}${r.wk===SLRU_CURR_WK?' <span style="color:var(--uf-orange);font-size:10px;font-weight:800">(Current)</span>':''}<div style="font-size:10px;font-weight:400;color:var(--text3)">${_wkbFmt(r.wS)} – ${_wkbFmt(r.wE)}</div>`;
   const rowHTML=r=>`<tr>
         <td style="font-weight:600">${wkLbl(r)}</td>
         <td class="mono">${r.sessionCount}</td>
@@ -3393,12 +3484,12 @@ function zoomedAxisRange(stats,data){
 // most RECENT sessions (bars are chronological, oldest→newest left→right), not the
 // oldest ones — scrolling left goes further back in history from there.
 const DAILYBD_VISIBLE_BARS=10;
-function sizeScrollChart(innerId,n){
+function sizeScrollChart(innerId,n,visible){
   const inner=document.getElementById(innerId);
   if(!inner)return;
   const wrap=inner.parentElement;
   const containerW=wrap?wrap.clientWidth:0;
-  const pxPerBar=containerW>0?containerW/DAILYBD_VISIBLE_BARS:60;
+  const pxPerBar=containerW>0?containerW/(visible||DAILYBD_VISIBLE_BARS):60;
   const totalW=Math.max(containerW,n*pxPerBar);
   inner.style.width=totalW+'px';
   if(wrap)wrap.scrollLeft=totalW;
@@ -3411,6 +3502,12 @@ window.addEventListener('resize',()=>{
   if(!document.getElementById('pg-dailybreakdown')?.classList.contains('active'))return;
   clearTimeout(_dailyBdResizeTimer);
   _dailyBdResizeTimer=setTimeout(()=>{if(typeof window.renderDailyBreakdown==='function')window.renderDailyBreakdown();},200);
+});
+let _weeklyBdResizeTimer=null;
+window.addEventListener('resize',()=>{
+  if(!document.getElementById('pg-weeklybreakdown')?.classList.contains('active'))return;
+  clearTimeout(_weeklyBdResizeTimer);
+  _weeklyBdResizeTimer=setTimeout(()=>{if(typeof window.renderWeeklyBreakdown==='function')window.renderWeeklyBreakdown();},200);
 });
 // Generic version of the rppBandsPlugin below — takes an array of per-axis configs.
 // Every Daily Breakdown split chart is now single-metric (see buildDailyBdZChart),
@@ -5237,6 +5334,7 @@ const SLRU_CURR_WK=SLRU_WEEKS[SLRU_WEEKS.length-1]||null;
 // there (e.g. Fc W4 -> "Mock Game Week") shows consistently here too.
 function slruWkParts(wk){
   if(WEEK_LABEL_OVERRIDES[wk])return[WEEK_LABEL_OVERRIDES[wk],''];
+  if(wk.startsWith('Sp'))return['Spring',`Week ${parseInt(wk.replace('Sp W',''))}`];
   if(wk.startsWith('Su'))return['Summer',`Week ${parseInt(wk.replace('Su W',''))}`];
   if(wk.startsWith('Fc'))return['Fall Camp',`Week ${parseInt(wk.replace('Fc W',''))}`];
   return[wk];
@@ -5245,6 +5343,7 @@ function slruWkParts(wk){
 // Chart.js can't rotate multi-line array labels and they overlap once there are many weeks.
 function slruWkShort(wk){
   if(WEEK_LABEL_OVERRIDES[wk])return WEEK_LABEL_OVERRIDES[wk];
+  if(wk.startsWith('Sp'))return`Spr W${parseInt(wk.replace('Sp W',''))}`;
   if(wk.startsWith('Su'))return`Sum W${parseInt(wk.replace('Su W',''))}`;
   if(wk.startsWith('Fc'))return`Camp W${parseInt(wk.replace('Fc W',''))}`;
   return wk;
