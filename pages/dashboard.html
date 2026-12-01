@@ -1247,6 +1247,17 @@ const WEEK_LABEL_OVERRIDES={
   'Fc W16':'Vanderbilt Gameweek',    // 11/16-11/22/26
   'Fc W17':'FSU Gameweek',           // 11/23-11/29/26
 };
+// Bowl prep: regular season is over, so every week from 11/30/26 on (Fc W18, W19, ...) is
+// labeled "Bowl Prep Week 1", "Bowl Prep Week 2", ... automatically — no code change needed
+// each Monday. This stays in effect until it's changed: to rename a specific week (e.g. the
+// game week itself), add an explicit 'Fc W2x' entry to the object above; to end bowl prep
+// numbering, lower BOWL_PREP_LAST_FC_WK. Spans the AMS's Fall Camp / season week keys
+// (Fc W18 = 11/30-12/6/26).
+const BOWL_PREP_FIRST_FC_WK=18, BOWL_PREP_LAST_FC_WK=40;
+for(let n=BOWL_PREP_FIRST_FC_WK;n<=BOWL_PREP_LAST_FC_WK;n++){
+  const k='Fc W'+n;
+  if(!WEEK_LABEL_OVERRIDES[k])WEEK_LABEL_OVERRIDES[k]='Bowl Prep Week '+(n-BOWL_PREP_FIRST_FC_WK+1);
+}
 function displayWk(wk){
   if(!wk)return null;
   if(WEEK_LABEL_OVERRIDES[wk])return WEEK_LABEL_OVERRIDES[wk];
@@ -3406,7 +3417,7 @@ window.renderWeeklyBreakdown=function(){
   });
 
   // ── Weekly Summary table ──
-  const wkLbl=r=>`${slruWkParts(r.wk).join(' — ')}${r.wk===SLRU_CURR_WK?' <span style="color:var(--uf-orange);font-size:10px;font-weight:800">(Current)</span>':''}<div style="font-size:10px;font-weight:400;color:var(--text3)">${_wkbFmt(r.wS)} – ${_wkbFmt(r.wE)}</div>`;
+  const wkLbl=r=>`${slruWkParts(r.wk).filter(Boolean).join(' — ')}${r.wk===SLRU_CURR_WK?' <span style="color:var(--uf-orange);font-size:10px;font-weight:800">(Current)</span>':''}<div style="font-size:10px;font-weight:400;color:var(--text3)">${_wkbFmt(r.wS)} – ${_wkbFmt(r.wE)}</div>`;
   const rowHTML=r=>`<tr>
         <td style="font-weight:600">${wkLbl(r)}</td>
         <td class="mono">${r.sessionCount}</td>
