@@ -4373,14 +4373,15 @@ window.yirPrint=function(){
 
 // ── WINTER PLAN ───────────────────────────────────────────────────────────
 // 8-week winter progression leading into the next Spring Ball, built per position group from
-// last Spring's Catapult GPS weeks (Sp W1..): player load, HSD (16+ mph), accel and decel efforts.
+// last Spring's Catapult GPS weeks (Sp W1..): player load, HSD 12-16 mph, HSD 16+ mph, accel and decel efforts.
 // Uses helpers from the Year in Review block above (yirPW, yirGroupWeekly, yirChart, yirDoc, ...).
 // Targets are weekly TOTALS per athlete, expressed as a % of that group's average Spring ball week.
 const WP_WEEKS=8;
 // % of Spring-ball average week. Week 4 = deload, week 7 = full spring-ball dose, week 8 = 110% (there is a week off before Spring Ball, so no taper).
-// HSD (sprint exposure) and efforts build more gradually than load. Edit these to change the plan.
+// HSD 16+ (sprint exposure) builds slowest; HSD 12-16 and efforts sit between that and load. Edit these to change the plan.
 const WP_RAMP={
   load:  [60,68,76,62,84,92,100,110],
+  hsr12: [55,64,74,58,83,92,100,110],
   hsr:   [45,55,65,50,77,89,100,110],
   accel: [55,64,74,60,84,93,100,110],
   decel: [55,64,74,60,84,93,100,110]
@@ -4391,7 +4392,8 @@ const WP_TYPE_COLOR={build:'#2F5DA8',deload:'#F59A3D',peak:'#FA4616',taper:'#7A3
 const WP_SPRING_COLOR='#9CA3AF';
 const WP_METRICS=[
   {k:'load',  name:'Player load',            unit:'AU / week',      short:'Load',  step:5},
-  {k:'hsr',   name:'HSD (16+ mph)',          unit:'yards / week',   short:'HSD',   step:5},
+  {k:'hsr12', name:'HSD 12–16 mph',          unit:'yards / week',   short:'HSD 12-16', step:5},
+  {k:'hsr',   name:'HSD 16+ mph',            unit:'yards / week',   short:'HSD 16+',   step:5},
   {k:'accel', name:'Accel efforts',          unit:'efforts / week', short:'Accel', step:1},
   {k:'decel', name:'Decel efforts',          unit:'efforts / week', short:'Decel', step:1}
 ];
@@ -4456,7 +4458,9 @@ function wpChart(m,sp,plan,w,h){
     legendItems:[{name:'Build',color:WP_TYPE_COLOR.build},{name:'Deload',color:WP_TYPE_COLOR.deload},{name:'Peak (110%)',color:WP_TYPE_COLOR.peak},{name:'Spring ball avg week',color:WP_SPRING_COLOR}]});
 }
 const WP_CSS=`
-.wtile{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.wtile{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.wtile .tile .v{font-size:15px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
 .wp-note{font-size:7.6px;color:#5B6472;line-height:1.35}
 table.t.w th,table.t.w td{text-align:center}
 table.t.w th:first-child,table.t.w td:first-child{text-align:left}
@@ -4476,7 +4480,7 @@ function wpGroupHTML(ctx,pos,dates,pageNo,pageTot){
   const tile=(m)=>`<div class="tile"><div class="l">Spring avg · ${m.name}</div><div class="v">${yirFmt(sp.avg[m.k],0)}</div><div class="s">${m.unit} · peak wk ${yirFmt(sp.peak[m.k],0)} (${yirEsc(sp.peakWk[m.k]?yirWkLbl(sp.peakWk[m.k]):'—')})</div></div>`;
   const panel=(m)=>{
     const p=plan[m.k];
-    return`<div class="pn"><h3>${m.name} <em>— ${m.unit} · W1 ${yirFmt(p[0].val)} → W8 ${yirFmt(p[7].val)}</em></h3>${wpChart(m,sp,plan,470,172)}</div>`;
+    return`<div class="pn"><h3>${m.name} <em>— ${m.unit} · W1 ${yirFmt(p[0].val)} → W8 ${yirFmt(p[7].val)}</em></h3>${wpChart(m,sp,plan,310,176)}</div>`;
   };
   const th=Array.from({length:WP_WEEKS},(_,i)=>`<th>W${i+1}${dates?`<br><span style="font-weight:400">${dates[i]}</span>`:''}</th>`).join('');
   const rowType=`<tr><td class="b">Phase</td>${WP_TYPE.map(t=>`<td><i class="ph" style="background:${WP_TYPE_COLOR[t]}"></i>${WP_TYPE_NAME[t].split(' ')[0]}</td>`).join('')}<td>Spring avg</td></tr>`;
@@ -4488,14 +4492,13 @@ function wpGroupHTML(ctx,pos,dates,pageNo,pageTot){
   const warn=[];
   if(sp.nAth<3)warn.push(`Only ${sp.nAth} athlete${sp.nAth===1?'':'s'} in this group had Spring data, so treat the baseline as rough.`);
   if(sp.nWeeks<sp.nAllWeeks)warn.push(`${sp.nAllWeeks-sp.nWeeks} short Spring week${sp.nAllWeeks-sp.nWeeks===1?'':'s'} (fewer sessions) left out of the baseline.`);
-  const notes=`<div class="fl"><b>How to read it:</b> each bar is that week's target total per athlete. Week 4 is a deload, week 7 matches an average Spring ball week, and week 8 goes to 110% of it because there is a week off before Spring Ball. HSD and efforts build more slowly than load because sprint exposure is the main hamstring-risk driver. Baseline = ${sp.nWeeks} Spring week${sp.nWeeks===1?'':'s'}, about ${yirFmt(sp.sessPerWk,1)} sessions per athlete per week, ${sp.nAth} athletes.${warn.length?` <b>Check:</b> ${warn.join(' ')}`:''}</div>`;
+  const notes=`<div class="fl"><b>How to read it:</b> each bar is that week's target total per athlete. Week 4 is a deload, week 7 matches an average Spring ball week, and week 8 goes to 110% of it because there is a week off before Spring Ball. HSD 16+ builds slowest because sprint exposure is the main hamstring-risk driver. Baseline = ${sp.nWeeks} Spring week${sp.nWeeks===1?'':'s'}, about ${yirFmt(sp.sessPerWk,1)} sessions per athlete per week, ${sp.nAth} athletes.${warn.length?` <b>Check:</b> ${warn.join(' ')}`:''}</div>`.replace('<div class="fl">','<div class="fl" style="font-size:7.6px">');
   return`<div class="page">
-    ${yirHeader(`${pos} — 8-week winter progression`,`${sp.nAth} athletes · built from Spring Ball weekly averages (player load, HSD 16+ mph, accel &amp; decel efforts)`,'Winter Training Plan','Draft for S&C staff review')}
+    ${yirHeader(`${pos} — 8-week winter progression`,`${sp.nAth} athletes · built from Spring Ball weekly averages (player load, HSD 12-16 &amp; 16+ mph, accel &amp; decel efforts)`,'Winter Training Plan','Draft for S&C staff review')}
     <div class="wtile">${WP_METRICS.map(tile).join('')}</div>
-    <div class="row" style="grid-template-columns:1fr 1fr">${WP_METRICS.slice(0,2).map(panel).join('')}</div>
-    <div class="row" style="grid-template-columns:1fr 1fr">${WP_METRICS.slice(2).map(panel).join('')}</div>
+    <div class="row3">${WP_METRICS.slice(0,3).map(panel).join('')}</div>
+    <div class="row3">${WP_METRICS.slice(3).map(panel).join('')}${notes}</div>
     <div class="pn" style="padding-bottom:3px"><table class="t w"><thead><tr><th></th>${th}<th>Target</th></tr></thead><tbody>${rowType}${WP_METRICS.map((m,i)=>row(m,i===0)).join('')}</tbody></table></div>
-    ${notes}
     ${wpFooter(ctx,`${pos} · page ${pageNo} of ${pageTot}`)}
   </div>`;
 }
@@ -4503,30 +4506,31 @@ function wpGroupHTML(ctx,pos,dates,pageNo,pageTot){
 function wpSummaryHTML(ctx,positions,dates,pageTot){
   const rows=positions.map(pos=>{
     const g=PLAYERS.filter(p=>p.pos===pos);const sp=wpSpring(g);
-    if(!sp)return`<tr><td class="b">${yirEsc(pos)}</td><td>${g.length}</td><td colspan="11" style="text-align:left;color:#6B7280">No Spring data</td></tr>`;
+    if(!sp)return`<tr><td class="b">${yirEsc(pos)}</td><td>${g.length}</td><td colspan="13" style="text-align:left;color:#6B7280">No Spring data</td></tr>`;
     const pl=wpPlan(sp);
     return`<tr><td class="b">${yirEsc(pos)}</td><td>${sp.nAth}</td><td>${sp.nWeeks}</td>
       ${WP_METRICS.map(m=>`<td>${yirFmt(sp.avg[m.k])}</td><td class="b">${yirFmt(pl[m.k][0].val)}</td>`).join('')}</tr>`;
   }).join('');
-  const lineCols={load:'#003087',hsr:'#FA4616',accel:'#1B7F4B',decel:'#B3123A'};
-  const chart=yirChart({w:430,h:262,labels:wpLabels(),rotate:false,padL:34,padB:20,yMin:30,yMax:120,ticks:4,yFmt:v=>v+'%',
+  const lineCols={load:'#003087',hsr12:'#D97706',hsr:'#FA4616',accel:'#1B7F4B',decel:'#B3123A'};
+  const chart=yirChart({w:430,h:215,labels:wpLabels(),rotate:false,padL:34,padB:20,yMin:30,yMax:120,ticks:4,yFmt:v=>v+'%',
     series:WP_METRICS.map(m=>({type:'line',name:m.short,color:lineCols[m.k],values:WP_RAMP[m.k],width:1.6,labels:m.k==='load'})),
     refLines:[{y:100,color:'#6B7280',label:'Spring ball avg week = 100%'}]});
   const wkRows=`<tr><td class="b">Phase</td>${WP_TYPE.map(t=>`<td><i class="ph" style="background:${WP_TYPE_COLOR[t]}"></i>${WP_TYPE_NAME[t].split(' ')[0]}</td>`).join('')}</tr>`;
   const th=Array.from({length:WP_WEEKS},(_,i)=>`<th>W${i+1}${dates?`<br><span style="font-weight:400">${dates[i]}</span>`:''}</th>`).join('');
+  const thead=`<tr><th>Group</th><th>Ath</th><th>Wks</th>${WP_METRICS.map(m=>`<th>${m.short}</th><th>W1</th>`).join('')}</tr>`;
   return`<div class="page">
     ${yirHeader('Winter progression — all position groups','8 weeks leading into Spring Ball · baseline = last Spring Ball weekly averages','Winter Training Plan','Draft for S&C staff review')}
-    <div class="row" style="grid-template-columns:1.25fr 1fr">
-      <div class="pn"><h3>Spring Ball baseline and week-1 start <em>— per athlete, weekly totals</em></h3>
-        <table class="t"><thead><tr><th>Group</th><th>Ath</th><th>Wks</th><th>Load</th><th>W1</th><th>HSD y</th><th>W1</th><th>Accel</th><th>W1</th><th>Decel</th><th>W1</th></tr></thead><tbody>${rows}</tbody></table>
-        <div class="wp-note" style="margin-top:3px">Wks = Spring weeks used for the average. W1 = week-1 target (starting dose). Full 8-week targets are on each position group's page.</div></div>
-      <div class="pn"><h3>Ramp shape <em>— % of Spring Ball average week</em></h3>${chart}
-</div>
+    <div class="pn"><h3>Spring Ball baseline and week-1 start <em>— per athlete, weekly totals (HSD in yards)</em></h3>
+      <table class="t"><thead>${thead}</thead><tbody>${rows}</tbody></table>
+      <div class="wp-note" style="margin-top:3px">Wks = Spring weeks used for the average. W1 = week-1 target (starting dose). Full 8-week targets are on each position group's page.</div></div>
+    <div class="row" style="grid-template-columns:1fr 1.15fr">
+      <div class="pn"><h3>Ramp shape <em>— % of Spring Ball average week</em></h3>${chart}</div>
+      <div class="pn"><h3>Weekly structure</h3>
+        <table class="t w"><thead><tr><th></th>${th}</tr></thead><tbody>${wkRows}
+        ${WP_METRICS.map(m=>`<tr><td class="b">${m.short}</td>${WP_RAMP[m.k].map(v=>`<td>${v}%</td>`).join('')}</tr>`).join('')}</tbody></table>
+        <div class="wp-note" style="margin-top:3px">Percent of that group's average Spring Ball week.</div></div>
     </div>
-    <div class="pn"><h3>Weekly structure</h3>
-      <table class="t w"><thead><tr><th></th>${th}</tr></thead><tbody>${wkRows}
-      ${WP_METRICS.map(m=>`<tr><td class="b">${m.short} % of spring avg</td>${WP_RAMP[m.k].map(v=>`<td>${v}%</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-    <div class="fl"><b>Method.</b> For each position group, the Spring Ball baseline is the average week of Spring (Sp W1 onward), using each athlete's weekly totals for player load, HSD (16+ mph yards), accel efforts and decel efforts; short weeks with noticeably fewer sessions are left out. The 8 winter weeks then climb toward that dose: week 4 is a deload, week 7 reaches 100% of an average Spring Ball week and week 8 goes to 110% of it, because there is a week off before Spring Ball. HSD builds slowest because sprint exposure is the main hamstring-risk driver. The percentages above are plain constants in the AMS code (WP_RAMP) and are meant to be adjusted by staff. These are weekly GPS targets only; they do not replace lifting programming or individual return-to-play plans.</div>
+    <div class="fl"><b>Method.</b> For each position group, the Spring Ball baseline is the average week of Spring (Sp W1 onward), using each athlete's weekly totals for player load, HSD 12-16 mph (yards), HSD 16+ mph (yards), accel efforts and decel efforts; short weeks with noticeably fewer sessions are left out. The 8 winter weeks then climb toward that dose: week 4 is a deload, week 7 reaches 100% of an average Spring Ball week and week 8 goes to 110% of it, because there is a week off before Spring Ball. HSD 16+ builds slowest because sprint exposure is the main hamstring-risk driver. The percentages above are plain constants in the AMS code (WP_RAMP) and are meant to be adjusted by staff. These are weekly GPS targets only; they do not replace lifting programming or individual return-to-play plans.</div>
     ${wpFooter(ctx,`Summary · page 1 of ${pageTot}`)}
   </div>`;
 }
