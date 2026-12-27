@@ -308,6 +308,7 @@ td.ok{color:#15803D;font-weight:600}td.warn{color:#92400E;font-weight:600}td.dan
     <div class="nav-item" data-page="gamebreakdown"><i class="ti ti-football"></i>Game Breakdown</div>
     <div class="nav-item" data-page="weeklybreakdown"><i class="ti ti-calendar-stats"></i>Weekly Breakdown</div>
     <div class="nav-item" data-page="yearreview"><i class="ti ti-report-analytics"></i>Year in Review</div>
+    <div class="nav-item" data-page="winterplan"><i class="ti ti-snowflake"></i>Winter Plan</div>
   </div>
   <div class="nav-section">
     <div class="nav-label">Health &amp; Analytics</div>
@@ -1071,6 +1072,19 @@ td.ok{color:#15803D;font-weight:600}td.warn{color:#92400E;font-weight:600}td.dan
   <div id="yir-status" style="font-size:11px;color:var(--text3);margin-bottom:8px">Open this tab to build the report from the data loaded in the AMS.</div>
   <div style="overflow:auto;border:1px solid var(--border);border-radius:8px;background:#E5E8ED">
     <iframe id="yir-frame" title="Year in Review preview" style="width:1130px;height:78vh;min-height:620px;border:0;display:block"></iframe>
+  </div>
+</div>
+
+<!-- WINTER PLAN -->
+<div class="page" id="pg-winterplan">
+  <div class="sel-row" style="margin-bottom:10px;flex-wrap:wrap;row-gap:8px;gap:6px">
+    <select class="data-sel" id="wp-sel" onchange="wpShow(this.value)" style="min-width:300px" title="Choose the position group"></select>
+    <label style="font-size:11px;color:var(--text2);display:flex;align-items:center;gap:6px">Spring Ball starts <input type="date" id="wp-start" onchange="wpShow(_wpMode)" class="data-sel" style="min-width:0" title="Optional: adds week-start dates to the plan"></label>
+    <button class="slru-tab" onclick="wpPrint()" style="margin-left:auto"><i class="ti ti-printer"></i> Print / Save PDF</button>
+  </div>
+  <div id="wp-status" style="font-size:11px;color:var(--text3);margin-bottom:8px">Open this tab to build the plan from last Spring's GPS data.</div>
+  <div style="overflow:auto;border:1px solid var(--border);border-radius:8px;background:#E5E8ED">
+    <iframe id="wp-frame" title="Winter plan preview" style="width:1130px;height:78vh;min-height:620px;border:0;display:block"></iframe>
   </div>
 </div>
 
@@ -2001,7 +2015,7 @@ const tDACWR=gpsChartWks.map((_,i)=>tDACWR_daily[Math.min(i*7+6,tDACWR_daily.len
 const tAACWR=gpsChartWks.map((_,i)=>tAACWR_daily[Math.min(i*7+6,tAACWR_daily.length-1)]);
 
 // ── NAV ───────────────────────────────────────────────────────────
-const PAGE_TITLES={dashboard:'Team Dashboard',roster:'Roster',gps:'GPS & ACWR',loadmonitor:'Load Monitor',vald:'VALD Testing',lifting:'Lifting Maxes',standards:'Strength Standards',leaderboards:'Leaderboards',injury:'Injury Risk Monitor',bodycomp:'Body Composition',compare:'Player Comparison',sessioncompare:'Session Compare',periodbreakdown:'Period Breakdown',dailybreakdown:'Daily Breakdown',gamebreakdown:'Game Breakdown',weeklybreakdown:'Weekly Breakdown',yearreview:'Year in Review',idp:'Individual Development Plan'};let gpsView='team';
+const PAGE_TITLES={dashboard:'Team Dashboard',roster:'Roster',gps:'GPS & ACWR',loadmonitor:'Load Monitor',vald:'VALD Testing',lifting:'Lifting Maxes',standards:'Strength Standards',leaderboards:'Leaderboards',injury:'Injury Risk Monitor',bodycomp:'Body Composition',compare:'Player Comparison',sessioncompare:'Session Compare',periodbreakdown:'Period Breakdown',dailybreakdown:'Daily Breakdown',gamebreakdown:'Game Breakdown',weeklybreakdown:'Weekly Breakdown',yearreview:'Year in Review',winterplan:'Winter Training Plan',idp:'Individual Development Plan'};let gpsView='team';
 window.setGPSView=function(v){
   gpsView=v;
   const viewMap={team:'gps-team-view',player:'gps-individual-view',group:'gps-group-view','90':'gps-90-view'};
@@ -2025,7 +2039,7 @@ document.querySelectorAll('.nav-item[data-page]').forEach(el=>{
     document.getElementById('pg-'+pg)?.classList.add('active');
     document.getElementById('page-title').textContent=PAGE_TITLES[pg]||pg;
     document.getElementById('content-area').scrollTop=0;
-    const map={gps:()=>setGPSView('team'),loadmonitor:renderLMAll,leaderboards:()=>{if(!cmjData.length)loadVALD().then(()=>renderLeaderboards());else renderLeaderboards();},injury:renderInjury,compare:renderCompare,vald:loadVALD,roster:()=>{if(!cmjData.length)loadVALD().then(()=>filterRoster());else filterRoster();},lifting:renderLifting,sessioncompare:initSessionCompare,periodbreakdown:initPeriodBreakdown,dailybreakdown:initDailyBreakdown,gamebreakdown:initGameBreakdown,weeklybreakdown:initWeeklyBreakdown,yearreview:initYearReview};
+    const map={gps:()=>setGPSView('team'),loadmonitor:renderLMAll,leaderboards:()=>{if(!cmjData.length)loadVALD().then(()=>renderLeaderboards());else renderLeaderboards();},injury:renderInjury,compare:renderCompare,vald:loadVALD,roster:()=>{if(!cmjData.length)loadVALD().then(()=>filterRoster());else filterRoster();},lifting:renderLifting,sessioncompare:initSessionCompare,periodbreakdown:initPeriodBreakdown,dailybreakdown:initDailyBreakdown,gamebreakdown:initGameBreakdown,weeklybreakdown:initWeeklyBreakdown,yearreview:initYearReview,winterplan:initWinterPlan};
     // Run the page's loader after the page switch paints. Any error (sync or async) is caught
     // and logged so one failing loader can't leave the app half-rendered or throw out of the
     // click handler.
@@ -3690,6 +3704,8 @@ body{font-family:Helvetica,Arial,sans-serif;color:#0F1923;background:#E5E8ED;-we
 .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #FA4616;padding-bottom:5px}
 .hd h1{margin:0;font-size:19px;letter-spacing:-.01em;color:#003087}
 .hd .sub{font-size:9.5px;color:#5B6472;margin-top:2px}
+.hd .hl{display:flex;align-items:center;gap:11px}
+.hd .lg{height:40px;width:auto;display:block}
 .hd .tag{font-size:8.5px;font-weight:700;letter-spacing:.12em;color:#FA4616;text-align:right;text-transform:uppercase}
 .hd .tag span{display:block;color:#5B6472;font-weight:400;letter-spacing:.02em;text-transform:none;margin-top:2px}
 .tiles{display:grid;gap:6px}
@@ -3719,8 +3735,9 @@ ul.tk li{margin-bottom:2.5px}
 function yirDoc(title,pagesHtml){
   return`<!doctype html><html><head><meta charset="utf-8"><title>${yirEsc(title)}</title><style>${YIR_CSS}</style></head><body>${pagesHtml}</body></html>`;
 }
+const YIR_LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAoAAAACeCAMAAACVUEvTAAABIFBMVEXbTxoAFWxlFQZdM1jj3eMGJZMEVlIADKMxBAmuRS8AGG8AH4yiNwjNSAkJKXGaptGkNgSqVAD8sZcEazdVaK79jWYAG3n4VAAxSp/2PQAAH4r8/Pz9x7SaOzIAAP/8dkqHO0W0Qgr//wC5Qwmvr7FwKQiPQkW5xN/JRgmboayxOgdiYgBwcXV3icR1hLrUPQfMz9Sos8jgNAZibaHNPQSxsvdtrLG6w9EJVaZ3iKejq7gdV2oGgDRhdJbS0tRlesODjbyv8PL/qgCwt8YA//9bAFtzQ1pxLj5/f/94jK22wdL//7kAcf9VZH9///+q/6rMmZkAAAABIY77SAgAHYv4VQkGdDX9/Pz/AAD7OgD/fwAOJHn+YgUEGXktKHHiQgtwkToxAAAAYHRSTlPxDRj9+vD/Dwj8UqRXpfz9HAT///7/lAb+BVgE//oB//xjAZgMR/35aF2TAg3+/rGuofUYWAkLpgVakRT/U2X//gUDawEC/v8CimcDAkICAwUA/vz+/f/+Af8C/v7+/rlEFWLXAABJXElEQVR42u29B2PbVpY2DBZQpApISZRFFapZlmzZUlzSk5lkkpnM7uy+3/eiRaQgcv7/v3hPueVcAGw25Ulk392MJQoELi4enPKccr3wDz0qYcX3/TX4Nz8Gs8aEQ4rXGGxuVs3YhF/muMZCM5kxg6ozXr60P09dms3dTWfsbg5KzuseAx/ABPC8+NvLzfLhXjt3CnuVQX66av7wSckq42l2d8Wc1RW8PzoAV6OoFIBLG7uFT+7m+JY5ZrCEC77HeFn2oYPYKRM7g/97/9meLbI8ejJ3k4758wIw9+Y1m031T1OLj061ZORX5qxwpqpZPjxBZ8JZLAKqzerMQdNqlou1yd+avC4d+P/1/Gi6CORzPKs+w1Gt0v/gDe3hUdVn6s8lQ1wbgFPNXaVjsD3ldnMIhLPlTgNXCTf/vAB8GVbjNE1j/B8eMQ79L33s0a/2r+rAL5y1gTU4lSeiHzbwtR8MOp44tTqB/sHr8PINQjxKfN0M86Gdlvp3I7yz0mlQ9dwryAt6k8TYXqgnJ4eeFAuudZxD7gh14vXBeuHLuYunG9UzWp7nhQM3wrOBmnj+ps09bMAUHSm6UZzuFUnXP6kE3K1u3KczRvkBG1Kp7IXNjft7zx24NHuA8Q6fQULDwjTuEJA39VELjHvxdAb4HGO6bFyCqHIAAjTW4aqt3PDuvepd1QJQnbcwcALefepNHWnaxOWpAnAKf4E3CCZWTSefI03XBQLxdSlMl47Z/dMCEDRDmtay8cQReOlG6mV2RNE4GsOHzbOBeDNxZWoRjyQZjUZJltV4+XbDjftWNmH0U6+6O6BTbKS5oyI4wUYaj7NxyRfH45rzdBDBHs4uyiI5sugi9TbPyrTwJsoTmFrijigDBFrhihPTdxYleHd0UBTVAKeweONo8sA1gBeV5Wwtcq4SjfkF3QSEe7SuJQPusWNe9D18Sb1abrbJCUvsP6sNuEv3HyW8tGahzTKPYZnj+1oSiVuOPHj3HcMEBIknnoQ6jiCCEs5La/qrkX0CNPBUu2xD4lHyMgDz5/D0T6LIeXDy9PbpMFCSyL0EHeVVw2qp+YfS/0TPmP+jMZbCtXpGKMtdHxcBrg5rZ+84SvR5zKFw9aeDXbE88tZr6f3zEO/gadrHG3duU33/JE2raKgS/vRpxIPC0SKJ/ad1QlBA9ZOJL3ENnsUpvqIWnPB8noZGR7EgSVu579EaXdzDQ9oE4RTHI3o++YPwZICyPSXCUJwk9i/wfNBGHY+i8vld3MfWWgOgxGkmH7FGadVadAXzrxZFOcGUMDSuDAIRZv0kk9DBL7XS03DwND1JhHR0bk0dtc5ytvBm09qKF9SdRqJPgehCFQEv6HO1yu4rrCT2L39aAKIKiCdrEVjngZItRj7A0t9JJa4epFl4I04TXL6wuhteyRPog3goMYmIkG9CQpfZ68BX9Yfue5/Q5ISuBJgTgK2g4sl2lAQp3rYjlpzHT9BQsN07W09bDEALMjgCHjojx2pnc2/mNQD4o/lXk9M24OIX9A4R3nIBiFdKrIqg1TbiOnGmkiiJ/acFIOmRpPAG64ECZOAA0MUfua9eLSquMD0AMuhJu+blg3mNa8oRuXu5cX+iH2OUxWTh7VWf3l84AsaZJtiiBif8GO156b8xQrQUf8+tWCqA0EHgmYGZ1uosWVth2CTIR66BIEUUXB6WJ7bWcaSVuBKQsDyD3cHT+5NEyscksceQqXh317xKeRYCn1aUghr5gwNwZYoK5tvPGRbqV3yAZyGss3n+YFMJ/7c66JSrX/WcxjHAFWWkn8ePfWLgiHQG9KDva/pNIOT8QvyWMkBLX48xm1EFnEgANkuZZrDnL+x74oCIZTfduDIN4jxGeRmUCZhMBmAtvYJXMLNmYs4MJPn2S14FK2NS/R+Zuij/9N1pLeOYmumfOBICj1gb1gUYoQmI/qU1tGv3T+92hSW1rgSJXosk0S86/Jgl6AYqGZuUAJB+jVERIR+BNpy+TLpxh1ZYNbaGoXiKSkUlJ1pBddCEzCSyjQQsdUB42vYRRuNxkohPzBfRRr6watUBILj3iRBb8jXhX/rpU4lRMX/jiHh8j+b7SWF50Nq076G6/UzbMawvlgHAV+dfHdD46vzvH08CVkOmEozl61rkZESf4sPijzLQGqfCqMLHY99MFHm1WhJZJZL0wWEBGdtPXAlgnkZCq1dFSbOJMNUHtcgy3LR+plr3i9ZYAtDMBi3Ikyhvo08C4J6atsHfuJVKO4zfvD0yMXB9Ese1NQDUr25OBNqfvfipEW48n/6J46SAl2zez8Txoe2CteD95JfTGn9w+XFizwRcxWIAPHp1Dkg7//pAf/D38wP594NlY3CiBOzIR4wLa8cYXjMvBbZ2w6wzmV3PHK+SHoJxLMB/VPZMpA8nN7BmH0qf+FPx+NlO2yNn00gAuDB9eEWGnRafeHrPKHk6jP3gqsKJ5ETofSgHoOZ8BN8GvLJBoEA2inhPiEYtWtEGJK8HX7mTk5OLWmLXsN8/ubio0Z1t8Ntt7Jd7dZVIeMlX9y0jHJMaLY/kJZDL1nY6zyFrAWnvWX2Cr8sCAATsCai9g1+O8IPKd7++hvHNm1+/Q5gcHH0kHhCsfPsuZbBCegD/wSagRyJAW11eifzUSwoLAz7fhf2ApZvHdK3mXzGK4dmHjVJgzxK+bDumMQNlQ0qQPjDTHvDVRjhk+HAGygXxkpxTUZiumLjg9siE2kBnqmYAZpB9p98wqSEMAL3RqMZrhYuoYdXij2oo35Tk0n9In3qgTqyn4dHyaJ6VrUJaIGt3jNGIOU37dsHGYFeue/yis0wGHM8LQAU+koBfvSM8HHwNAHnxTf3WjPo3L+AvX30MABrTX3v03lMaGxuApIBMQHhYhsUjm+6u6EJrYssD9/LealL8BG0cbySJxd3Np9ZhRVihwzloeoZFsZepekr/KYdwPWS2L8rN5kypQ9ZzY/08J0hACpsQs2LlkOuqjxHZVcVO2stZCYkqGFAxBkw9h6HdCPVWbMBHIB776ZXSroni/dCmSB0frxmGnjABkTfqqGMsE2vfQ5bXG83wqctMzElEH52jBPzmdZ3RVq8z1Jrf1+m3dvvmpt2mv9W/by5TCE6yAY0IU+94DU02NZ5CEBTt31NAlFn4k/TKiU4aF5ol1PPwji1zw9KTjdNKjFAipWP4MxS6cQyzqLKro2VSn6TiS+WBajSjnDKI5zDUU8tiW3kwC4AdIGH6JvaR4PPbxYWworOm6BtNTpJKz6zfQjYixCgBa8TIw1theIKAr0l5Cldk/aq/oMe0e8rvngCXJNDZ6zu9byWC8V53dQh9UvVEEBDvci4AAvxevTHYUyKv/uY7/Knd9fVj7nXb+Pl3JDC/+tu7JQBxEgCtlc82U+t+/Ze7u7uw+eUXSB8rBuAkESbgughsae7D/nFTKRRD1KEJaEN5owyUzh27fYoyZDXfCenJKDGSeCQVOxq7rP366emmQrx8FIVwTjoLgLuGWk+0oXhnaETGCr9nA+uiITiEMYhAwbQHeEF3O3vrDk+Qbuzu7dHyeZJBxeDJpsupErgcGrp///zubuPelW4wC3t+WpzBOtvCON+MjJh5AHgQNv8FWKu3b7o94MV8v9f9meXdbdtPRuPaRctrtS7A+k98hOCbplXcX52/eggA7um3TS08MveAuXUvJusYU56UEcQ2EIsr+/2mx1BSuifWzoCWb7h6Tc/6IEzMUfjdcljob+7ZmL92jKtkoNZMWIXRrAwmviRekFK2ZVZAjQE4xQs+a1qtp6SOpkPVFPgFILrGM56v57nf8WIQfxAn27NuPr/E5L+AAxVfSTmV4evclMJfv58nFoD4SVN6SHQH69JBGuPiIGpH+hPE8WwA/v1/whcIP5B0o1EWkJ8JaSN+9/L2sgevlE1Mi73aaNQDCF62X7/59df/862B4df/tWQAWholsjY7BI8w2Q2jbFIGaN7qzJGfaRRJjlqQs4bmAkM8s7bTBgsbY4EhzbUL1/EEANVlBqHALkwuNqRRZFyMXVKpp5ZphBNa2rwUgC+JM9SPPIsQMXfCFgZlSwEgyW7zudQzVwRppxNqRwWOykT4Tb2jzWoaZ9IhqjJbKe6oGQoaWr1ShnOJtE62OoTt6rvdL1Kvr0cLrzgTgCDAQPvWb+Duai1PZcbFLQBh0osIfjIdESCYtI1PUn/95l/ffasZmq+nXeUdejkHX/8wNxHtqcel2S3IsoUMzpoHC4EPl+11QZw+DR0aOm1ZB/Ek3VDkrAaspqF18E1bNJo7RLmAjiCYgKCWbSCPpaJ6FMZbvjf4VjK3phI277SRrvwH1zoqMQFPhdbDqF+HLTHDwY3vPY5zW3ab8p4MF8y4CCmTrBpagepc8s5qV2PwSVmWsIuWWvsOH0AF3ybLY1kaWmupCzAPQLrK5EpIePRm4+81aVr4vsQafBnO3YoLAyzpbhuGNhUBhpfffPdOgfBV3rcm5/q/LL/zt7kAuKnDDxy3gLul0VKGGaztnjHDBD+cs6X0o/cKlD0ngxDPo6SNh8mXqc4CUDLqjG1RS77yZZSPbVUbctppX5pQpOwGCicmg2mGBCTS2kospHwQKzGJk5MLYPW8e3JuiKNS8jwbeQb7SjCpjKDc3PEvrCT2wOA7sYwAClq9GJEi9Z+aV4pfvQtMTpXJC1FqaGhtY7ZI+L2F/9/YVaMzE4DA9F3e3l6PkHKyueYagp76eYjDQFspnwhMxZu28Zu/efHOxaCmFQ++OkAy8Q2A9htkEn+YA4AdLcLUIl0QCxpY2WJ1tA1aVPPyU9kr/Efz+BNl9ViaiygsfP36Vi+pkMOe8ksNlKsE/qtUk12JMpg8l32gNIY9nVGnPKFZALxzaGhlhILLcC9ysjkVAbKVtWijeKvlGGv3JiWcwpGWJ+gzeMX7qRk+sxhqNUbePRra7isF0zdBDn0DwsfhDDY11/hKPInpAPyf8M3t7Q2IOkfRumUAw/h4B4ZnZCsQ4idkKCoYti/rGoQ/EH94oCXdu78RKt+90eLy8r9BHs4G4F34ND2RoaJEcHOUJxo2U0HPldDQJqKP6qNpjEKCZeBGOk2ecJTLq+toJRpp2w5tIxuv0OteVScznLYnXSGDkxkAHIROIjPO4Gz3rPPcjtPn6/R6Dtat2QeH5SXgL44dLXmCzVBE8SLjOzTtlc0d6TxaJ9lQcRJa1V+Rm2KjxZiqDsCoUT1IByTgYBYAD8LvCX8s6lKNPhR3ulYi9rZAyaLKPdxRZTdaWHoeBHaIuEeGhkF4yRiE/14grQjjzYs3ik0knLYr4bs5YsGefEdtKrmnJB2ZgFHm+os5GlrLMqS5gIZu6cC9Wj1MN3TDvyJkDxeCVJhBqHgtpbr5MtLjcPNPBAh2yaS792SOoAVgqQ24qbMr2O4YkblbXhOJ8irTEWuwHaKodCXIf5I+apWvs8nWr+XWRQq1dtoch7yQcwGoXx+4borIiqillpX1pvN/5/XbNuKPS3G8nUPCzKEVd/HObbsX4dvmX9cP00J5FCK0T25z4jMImcN+IQIoyPD0fMIputDvwlczJOCmTjZJbCayERx3wl7XSZTK6BIu9Il+V9HGYc4vMmweGdCnbppeJJKgMFtrA+wXsvY9k+wOZ3quqyWsx3GCBpMJDbNRSMnUdzKWBTjpz5CAhnoyscFiNRBSAFgvExt+uXZ/lQfgna4sTEUqNjoWd+o6z63HkcH7+ZxcNJtqRN7EOjrK+VwaZc5CzA3VtsaokwCjrAeiEGYC8CAE/xdszhQL/OJ46/byutuD8RPIux22/bbqXSRnGo0GXKZd94ZuCZn1TU4wHhQpDL65ZNjddLsYQQEfB2YHFONo1EUZePBqOgClle8ki+pcEGMCJtbo2hS6TCbrZWwuCwCye7kholSRm5SEiZRUU9Jx/UUPQlabIsXUctoy5KUOU6SKkTNXLc1yTwTghk6gYDlkjD+O4eIPVxSdvhL+F+gEiCgmkoa5c8KRCpkX0gS0qjlzTVibqLFu+Pd8ziOmLgDReIfmiWe5VVF5QomzXNEwFYDn4Yvb2+6oxorXq1/2RgHfiR91L1ESgkAE/7jR+B3GdmMENPRxXII+BcoWUtUg5VgZX/dwMn4w8nsQsgUIb283/Cj5CYhs6wuXAxCW2DCozq2bLKczx+qnxzkoyUTQEQ0dETM2WlNHkRKboqJzqTA2DzHYqmuua9toYOzCXFqD4DuUq7IhMky8VHPjU4hozxpi5DWDBs0iVfMH//oq3FMV0WFICah4npuudSfTOQyTfG95gtgN8laNPUxXHiOpz1S7te8SmfWPFgxEyc86/9ZZrZHIPbQInFUXfNBEBTxm/O2ALzxCnOAIsiDpwri+9pOg8SOgD8bvjcD/6XYrLpRo28rnOO4DURh1gdYGtQ3QCgIfbyogCMMIIqAR638BR+XVFACeuRJFprpXqWXBmaoUisoyEao2ScjQXM/vRaSWrJ6ODbHqFTZcC9QT7rnpUSbQfyd9CwMlDA2bMBsqu0GoKWzLgXjTIyEvDbmnHc9UJCSbiM6g4xhsEAYECWgTzywA3XI+yxMM5K0be9gzFW/M0gs/S7kd9gqgXun1xLKHey+x5l9k81+5eGCqE/L3v4V/AQGYsAPs3V4Dy6FxAuIu8zEcAvIP9O82AhA+bTT8Xr1+3Mcy60I9t+Wqe/V2REJPfSlK7HmzUVS/vfyLclTKAVi1pr+LQd/mo58aRHEwNpeJIBLZHJrLHC5YVbHGikZOO2ebaiKxZpyVN7PHtpWt9VE2vGW51WEKJ8ZVXQ+9XAFBIfhj7kkVnwi32aQp37nAAkxCBYjjQCgjpWqSto2rdKbp7vuWFfoXOP+nrG+jxCSjEv/tWsjqCrieu8ZWBwSOolxarA5lQk3Ny8kAhOf/wze3dQyyoLV32A6iYPt3hTSCYETyMABvKwu2NQKTpF3/CazCDPMdW15su1MYIO6gX6P0No1GlgT6vIDGHhieb/4bIHc0wQvumLiZm0psXbw7RpR6CJlna8VsJpdeEo8inSJ3NfPYBDxJSrKGObnAa6qqdMcW5eCctgsjp8BRuIPog+xKohJDaFAs7jky2yunoWXtt5tJiGIUzDg0MOKxVYetZ89i6YFrADrpHIyqXeui2ZxRz87fzUTQ4RXpCquHcLcnHPf7vqxdFhnmbC9NACCm+iE70k5+Y//31s+s/FO4ARSh9m00stEo0ADKRt16vWfpeoBhrNtZIJaHO7fdIMkaiGUr9xIF4W1EYJcdFWrOVgZAIcLIzGkpGhpki5J0d5JFToiekyagdz+OdAUN2DihLu1VNo6OdFpsk51leeoWdJjZVX6pzeoi3+WlSZtXgopTNwUA2ekZGCOBhSK9pKa2KSoB4JlIMWUA3jtp8pQSFHaY3c60v8Nuin1RT7SbZhcx0nkBndBJUaRTcKJGLFJ72ajlNAYl5aHfQ2aEm1PQRyUv/dHIqWcQubN3EwB4EKoEBOIx0xQE4CiPP5JWiCNSyDzbLAsCQCM4yZAj2AXzLggCymCgQALyh8eH9R7JUkafAuE2QHLbntUnP6XdPDgqBSDDK7HJo/fUCSYAQ5o7tigqNRFG15lT2ONFbiKb9Qd1ILhqi3VZ2oA5bd50LVL3pL9osqGbnqobN6mbVXJ3jdMT0/MXCe2Qz06xHGMDlgAwR0OzCejU6REyNgdNnVdG0hbHxYWVgCdaAt45NDS9PFV5HZmW0ZGJGnhHMh2YgziWd6JTbVIDQxzhXmzbwoxFAd+Ys8K9cvH3NcFvNBr3WX2CLai1JHkhQnL9rj4NtDsGAELiGVF42f65iylckEdText7x8BZY1g5kDDeNuL09x+1Rh5FmFr4fXhQBsABasyx1IhPn60/gzTUgN5NNgF1IgFLhqe2Y8XdLwP76BPF+W2oPE+lSZ87BXGYZQeUm6J1iJrghNIBe7ciYYa79uhETW30c26UJhmVndAstBWQ5qzrNrkq03noSeIWxHVMDkWuzsh0ZNFFS6HMSLNloLuijkO/jc+lCUt31PQcHsExRz0n7g53H+teUfdeJuuq6Ra90vRT0r5+kp2o2MfxrQ/Cjs08+rpGYGOUWcGIWnSbnGSkVwKMf1y3L4m6rl/Cv0D8/eRjpMsIP4vlHxuolxt0ETAv4RqAwO8gKFIEICVTZdbqJZON8iy0Ib3HgQ25Ipui3aJno8SJjHTKZFQn0omfXPEZ8StZxsQ2ZUOPRCXec+1cGPtAZSKYAm7Fcu/tChdEBwoipwro306DM7onwe7RQ2+5/C+agLs2wSYpKai3AHyp2WqTLS9o6L713+htlKFhdtrW3ZR9j15EsVpIR61vfIFjYwMSEN6+vYI4oSd5zBP2DAsAfHWgxF8S/aZd1+FOHQUU4Q88D3z4gfZFglFDSzEh1cg7gWfj+zoroQ0cNkjCDNX2NqO1Qbl1jR+17g1GyUiZgiAQAYGXzYMSAKqIQCLYN+gqi/SrQ0Mb64jy8XS7xc6GJ9eB7UNV6mMebfXM7eqBJ5B5n5DeinGQXZ0NHRlvZpPSA/qySGhdVOBpF2dzV6ZzRkkk6tpEosGEDEgVS6BskJpIs75f5zShsVMtHsm6YVOaIFwl7bruuVnXjK5YJaNG7h3lku+vvJwErA64gyOz5Jx5heswNqWpOnfWmyD+QE7ZVL/hzqWWdCCjMOYxEjZbVjAO9V9IGgY4cWj0DLYgCUd99DaS2sAnRtsGwIBb7WgDAntICJYAMPfwtIUHmUlPKRuTe9eNBW1iyBkqeOi7EagNrh7JdMhIFzSNBW0P+kmmtmHnqjMRmuCYgaahJUc51pk2guVOqwPuaJRESa63lCkvLkrAM8fuwOY/1IdvbGVonHIudivfr0roabBXrkg/qkzqxLhKTiZCZDMR4NZV0ph6P3Ex7PupKl5lBjWpYLIYxgGPWg16zTU3RUMGJRaKPOB5WPkGxV8QXYi2oCABhaoNgCi5HkW+QdIkADpAZGXbUPKP7Ec4J4rBUWO75Dsw1frti7CUiBYkqLDwBjJqn1qrWXch6FA3SgSgyGs+4cTdC0PzQUxKN1XQ0dDfUI1Kva0U1pmM5tOHmCEdxtKGt8moiUjI29PJD1HeDEwmqOCBCdYooXwPbX+h5GJkchjJBFQeUFJ6UgagNtBy74niCTbd6LZlMW16qqdjMolpFBZKAJJDjS/nhW/k+gVbIq3EZBBqRtwF4FfhO7b+ajrVD/8B36GdIFhYPGXJJfIzUdYQTMpco5FlGn+/Z4mGNAhJQwpuCwCCDv4eqJg8AKuOlpEW3u7eQEbTc0bxLrcj8lLuTZZEuUitzcs7DaWSz0i3Ofm/zFmYrC5pXZkHyNLy5P5K25OmxhaU3ZlwVW2ujRCEBRWsU2dM+0PsYLoukxP4iYr4roO/xAVg1ck2S2wmQif8MhXFNspFO7FUXgvvqJPmeASpgokNOjM0ZyQtEZvVoeWG57Ivf6lT+lXNpPwN4x3wXHsJ2YBM1I18JEmuR9koWBR/4gtBYFXv79tlEpABWJCAikYRJmCuObcoHlMhA2jMvXeGTZP7Wab9WUtqVTuiiRFEUyjZTZUQmUojmU+lFNamcZVNpVuH0nD6TvUOMsw5F2fPVtmW9bVISgC4Z+wOUxe52xF9Ovg12ZUcu6t/XQBuOhS64An2XNIZDFYz/ySfiaCmg36KiGMrSrEpDB0K9L00kRdZPuUA8IDIv65NP4V/duqXXR/DtoYGBAAiT9xjb7ixAAYdeTnjew2Y6OXtryUA1D0RtMlW1sjMKymvuKLYPRX9C/OOC27iXIWSExZTBXHW71FJB+iXCiqYGFthw5voLOtkg/i4ShzciW2JlJQ0+ssD0EDLqLkq0qFjazeSO+90RU1KOggqAO4JW5H4aq2YbT2VuvWqYxQmfEfG09aEsiMBQWqqkhzREqmq6FebTMZK35P4+5W838Czcds6/q7oPa0xMVp7C/j76ZpXOWj8vuSBYpaCwt+VAFD0MxOVsLkeZqoWQfW6/fLL51++Tb2ASMMrt5Dcw8CI8AdPRCaCaMRzJSJzY+4efie7MOtqFM5EML4EqDZs9JiP14pUCSgbz/O0JQAUdoe1HE7vqWzP9oVTeYf6HPbEbtemjhOO1FK/aq6TyVojbAjsjTLZWSGfagQ8gquCnxNBICo+0QTseJIaq+lu8Z4oB3pBgq2msprR+wDaeATew3YDcl4M95eNIGGlF90wV5M1lo4/ugaE9G7rlSIATXp7IlmnfA8z0VuspQsFMnb+r0SkivqJx/ectSY6IKxLjk1EcyPhbkBTDtlfhj986RTEYbte0PiIfD1O6LDTtCWzR/SoWaMsB0CZ5Mr61lsHj6pmvKmEa4qstszMjafYosRUSKW7pPkMk6xdpTtLQ1sGG7u64/IYshNK0ygTIc6cZshNqTH6lGhlw99cb/DUbcd9oju1e9b/AP0L2X01uzFBf+vSZ7YFyRMDtEbSwwx6TOrrJQuagdNAh46yCotgxvkIcsFgVnkAMtUvKblqbjMDNGMuTAZVVDupQcFYrabllCnsUUsDGwhoMy7RKU26ZRpDPNZ9ipz+G5tuhKpvaGjVF1fR/fdOQ1PC954jQUBjwW44sB9Oy2bhFQC4h76BiG1kGNv0xiJ8gs7NQAZL4E6e8VY0qcgHZAC+1A09tKuk8/R1xoOp80QYiAwCYwLaO0JiB27IT+QHdw4dyctccxPnOu5GNe/C7xB/nH3KAKz5IA851zTLtq0NxwkrZAcG2XLwB/ygrl8Dj5juZUR5gd8WALhnvPlJJqBh4qJC3z2UU55L1NZqoo8t2BNCxSTWhgSp65sErr7KejmVATwOre+GX6QnluRRfQdl62BEs0m4Y5yoIFhfxBtqha1eNpzIL8gmr5/JcIdtVmBbn+n8UpEP2KdsbJVyZTPSbCaCrVTm67jzZxNQ8QjWKwEJGIlUMusn26p09zw2P0QB8P8LX9VZ/9q0PchKUVGzRhJIAw0U5KgHMd5Rki1F/TL6ctsU+JgZjbHgxAXgrpNaIjLJXXPJtpByMpbg7QT1YbMzbGdJc76NENv3ivou0TdB5wui/NvNJT5zQVzVczrYR7KjpTrZL9wQRso62Pfvrvp2igomqmiU2T7m+VgblvZtCrFDIvHlZvVlZxMSUjNhT6Dk2T17mi+Ik9nQI7fWMHFdtLOmfAJEKFcIgIk178A/8yTJqfslSONY1oQcYPIz+L81szMQNLMbXbdV2KKRNBwXYZvjbMlS5B9F4ALsgwYp1j2UfSPItk6A6zkI/1bIB3S1oUwjMjr6bl31MEtEL2X+AlSSAWnfH2XFYi5eJYiSdDbPnGjuCdn7WukQAOMOxDLurBlluGndv8hpfevQe+kp1ErENoBhSubPwv79ZABSfQW/N243YpPdeb+BDZBMS1hqQUhbhp51bJdSDcC9XO8QT5sx6J974v009I2pQzkd3FVtgxANSdm7Ded+BtSW2z/aSQU8SQ156ykH5A3ib2z2WqOGXu02xS22OX6xvW1plB9/Bz2ZBEuSfthQ5rIOoTdU6xEVLnUDkIBfhV/ls2EoSmupVuLozgosoKx1ELKVXcX1dHIaSov3j9pI+654wLiVdGtg9bi5s2lV1CK7cE/Ta1GUFKtGYd3jddJyLcPrZioiVT2TdCE91j1h2kJTdU9XkMgZm3ZpnFSWGq9Ee0rcKjVyAdhhN1wGM3f11mGd1InlOfVEfS5mO5VVm2AQD6xFqWgHkPLgorsxaTHpPqbjvxRlmQfoALcTKGrhml6wO/G4bpswtg0+SCB5OwhdZMlS2JdGg66DNXL1hAEYdPF//QR84HfhuxwAiSL2xiLNCHNDO/nixdwmBImsCRvg7oS1JCtub4GZMd462eGeSPjXTnAkWqPCHg74DEVdCtmiewLduVJZ/JDgfWZKHMlXzTiJkHIc+6aQGXJe7586O6VSbvFFIlvuWvMCncyQ70v0TdDxn1R0T6KPd6kI0N78WGwehrEUJxfcmo/4ep6SnywWg0sOqpraUv7QBr3FXq67uT5X615sFeVRAswPdRQ9LV08pP2ttp9wANcVdtsiJfD3ueLAk6QfTY+bGbUZgDfB9S24vyP0QZr5lHyiQL2xlFpjteedlX/PU4HQRG5AkyXsg17p7LXE6bA9xmJzXrmxCF7V0rcqP1odyi30UcdYMzsjhlc9bNEWXkA8I/yh4m5J81zrRIDlaGRvDLYROnXeLCSXZBquyHLvpyykLbdI0z6llMVq7LifyKrD/lip7jGjIr62bHXPAEwa5lTsi0fpP5soDtEQHXb97SYO6+EvcBEdQrahPVwH4KU61r7wSAB+g4zKidS/+AUoHsJoG0qp97P2Gtq98EswiPBDw09VqLd9FH23/uiS/jerow/ipuRDJipuQChNFASD7PyHPUTNEXkhiH16IGeYRFyW2z+DzCivqvGXifdfMf32C9itct11NuAzeBCd4h5a4vndE7zfogk6ShLZ4WWX6LeR7SEdQZgTH/fAEe1X2L95JAthcN6jfhqf5jQDdR+A8yrFnuV4oA09BzV3ilRoSwaXx9Weagc8nv9urPU8f3eETu9u2pKW9hjrjXBLp7wZqNahKkQGAPD/ZwUcaAeYnHYwyzCrHolmyOCzSSwLEXtSTQQuBkn5UrxXjS71tmz7KAfbVKD+HbCAEoBUDNfCJgujET8kGn1BxOBGQmnAn2dUMjvSv2BRB0cLBiCF7j39FxqMPwyBhLjPpfkcz0FGNSRvmnONCB1pX32Qqd0ta7hDMXiq4oLmO7j9JBZrA7zjvrokfozFJuA+n1HuEjqf+IeEbw1BMajm+M3YImOklTXaDU3ouze2M4RJYac28He+IKzpu6R9ML+4wv099cT58JbYRxmjfnCykViFbISMfROtXHWPGda60V+hbLd5iquB662+wOTY6b21tlkmjOg1d2L3nup/EKn+LxD/RcILyjraPhSNk6BoYB7B4uIvwwv6Pd/o/6ChS9hRMkaK7VPNOXwM8IEj1CZHBOLAl1iZIgGI2gvq42PbFgTbz8Av91+Ygq512qnai3VdqDMAIBu6d2Bhr1uFv1M+AQ/Ti+kZ7b0bq88oES9VV8HCv9jUPdPschtcm112SbzGZXvrduKSPhvpfS4tf09u86t23W2lKJjursrOi9uBxiWf0y3aCeKNxXr/aHL0cJsuutHYrALNv4MEVeouLb52X66nsmOVh599Qd6ge1e0SzDgz9kuA0MgzMCoDbbJYoCOB8EooCAcUzCNhb1bzFpFh7ZNbIivdQeJInoZepjYqgHYHvWMIdhNMAz3F0yOlQBE/qlkA3CxCTUDsGwfcH3ouupMWtwxPMWdNAsnUCuqtzVP32fwOcBL6OAOp/k6aexnbTdnF3+hLOKzQj30/f19YZ/0O7khue4OBW3Ic7fDICmdXZqKIpRNsR97bJdngB3ZvZJvpuud4m3BMzmremUbhruBKw86sLEAVGcjuqF9mYxIWkHy33soX84n5fLK20sKd9dVM3O2E0CHQvFmIlRwN8Cfevi/oPd9tgBdJwRMwGfPKLrkjmfP5EOaPiyb+Cw3quphl3+tWf3Qoda95C9NurOSPzxr5oKM8FvnFMY6D/pBtdutPiu/19K5PCtZw2fuddYLy8NzaZbfW7XwZNR013OjGuYi9965EYDGAITKXs592bYxkO2F8ae8W5KABDTAYE/l3FGPorYAIIARPwl6hD90gX84eDdjr7iyMZjx96ohdkuamk0+QfXDN5y4mz2p97y9wZT7HixtstOWp+zjSbPKn9o7gBa8WgDCQJcpaF+rfHsA0vukFQQILV+5t91EOBsIOvmH0bX6Gb2OOhwG4cBozCTg1wUADjY3N4vv3+bmDAn4siAB+VTO0Islj9ZjgOond86XJWd/+fLlS/cg+8nk+dGj2nxZuO7LzZIH+DI/b3Xz1eIJ+D7LFqS4iC+dRUQ1nBt6/gN560ICwiHO5y/1tCacR6jgV2imaQHI7WYhzYoBGEWN8rSVabn4DUWB9Rhb5ISMuhpo4Cmprr2+lYCX9EMXWu9Ho6gfYzkIq+BFJeDn8WcbHmrgnuk2zkVeOgumUYy2sQNbpFVcdllQLKSBNQDbiXU82kIy9tAF6Y6wbBP63IMYRhq6FIC7e3fl4+zuDzzOzhb/xpm9M/Hz2fvf5+7uH2hB7vY6GoCvwU0Ya5eaZRdk4TfIACy0g8G+GcxVIbFbxCAxz1G7OyIqkWO7BMDrW/NLwmq3ZwFIgY9rpOQvyBTow1cxEFcE4N1nkfHYJGClDo9eaWCdctZuQ6Iflr8FrvOBlUI+bsJw7asApxPiQOmIXTXqaN6BpIsow9BKw7bSzV0GHUWM2gqXyHlTDxbiEDIqyTwvABDL7f+98W8YUHL/bzk2nN/wz+7fP2hsbPz7Pzk2xO29/0y+4FX5Yo5b3KDfCkvK/y1rrCsAogZWPQBNW69ePRohBZgLwIFEjG7YgPOTcaaihYEu+2XdTNxLLzqpwd8vL32lj8HxAMNSRQVVugEBsK6MQVXaanLT27ff5Ilo5Bu+jD+PxzE08ej9CwRQpssmdDD7Er2QLGnk8DeKKFJ7S16L16pB85doZMqeMUDGtl4dd/ikUHQGXfkJgDddmzLb1b5xhORLvSfSetXcLtAPLgAQI+ufx+MZFOv23hCaeOh87qANvFwj5wJjocaFciZ6GZHWwU+W3IMGMJBQWGNd658QR39y4al9vbAFRyQA2FWauUdK2pYTKAC2EICv8skIu58F4KMalC/mYY/6mqzKApnWviRQGQ6aNLGPiV41itjWEyod8diFuCTqmpjlFmISk1k4vCj78o7txrTdSy30kl5XZpZTRRRBN4N8VIzFzQlA2qfp4YbdF+WDzvI+Rwwf+NaWu07FyQ/nAOCNf2FNQMAfhM2oCZ7SwNtYD0cuMbbJIxHYTthZjVRpXGvcZTIFMIzize9jzkducznvZOx0E8v9ZPrOUiiTvZCv5wNgekz7NNkrmZH7SIbMzVHuJyp7QEx8iKc/TmedX/9l0mp7x8fH3tSnl7sNmqu3k/9MTDI/o9yqyE+KU45T5y7Lrh/H5SuS5n8zd1+8oeMp750GYNfXPkjGEVxobRqwC7LNgQ1EIpSn4zEn/g16sLg4adDjgMYFwo7pbPzpBuVj1usGtsJJSdj+uNDXPsoBUH1hnLAbPA8At5jXPh7Gup+/Geozdcgt7m6iO85t3dbdY4Z0EApusEvtAqdbXAG4ZdZ159ZssuPZr24NIYMEjisHWXpIx29NAaC6zrFMK+FvHdpz8rRhynjJ41jOHOfoDeWRt4f61jy7JN5QzllgTS+jQBDd6c6Q1m9nKM9svqmWW81oR05e3dDODADaRvhc+NWFvAAsdmskpu1z8CMmV0X/ZKYG1G17RHoSmxSBCwGSbvwTeh5j3G2q18XMVpSUPyt2h81Lfmn646kINEUpCMD/ng+AuHB1iYbjAgD1E8JP1BIND3PHpPGhhggAMDaPzoBtK/e4xdOkRxITAG/LVfUhwqPuPnIXoeY69h05LqBGvUp1nq351NzL7c77ARB3gSk5xY662NAF4KG8Dz7oUAHQ3p695KR7TjUAexKAEbZmwxKkQKfBcEsE0MDKRW2Nol6EqMLtFrqQEAkfYvaATxsHtLIxHtfH9FLr3WAJVp9ygeKTbDYAUwXAr9yU/FIAevzM7MMdpqC24NdDq1Fwberwq1gNXMU6aIjjY9MH55CXeziUEhCfy45H4kGLSk+f//hYfBVOjM+5XgpAnKT3Fv88CYBbdJ1jZKUkJuue+5lC/3GcByDMZkv9pQjAGJaETmOmXJCA+Fe+/q3nYgtWtwSAtnvVjp7Rll0i9ULBwh3KE84BwFG77UcmD0t5v1wYp0g6wFv/n2/xeOzlPz5h+qZ9Azuavu2bXRkQQIhAZQd6UEec6Jy3WpbMAiAkwM+pgklMeMOht7UjlQfi8a2xgOlh8IssAYiYGTqahT+sW2mKq0tLv7W1ZVZ3mDt/Gm8ZAE6QgHh8zLOIJyGUzgDdjOW1PXVWLRbxw8M6HnroqmB9+UP3noU7QPc2LFektIo7Qxb49tMd6oBRzwu3urQl1IwO3YNo8sdvURFvHR5PBWDdqGCqX7Zh4Eg38sOgCBTG1ahcKfN9ilW0gDF521dJhMAfjn4j/LZSw+OxfUiaF5ss1E24BfbdHTu+r1Mwz4egE/KvuQAYk5Q/jt++HQrr3dES+mF4dbtE9DxAvFjHgBYQhV9ad4w7kmlDPH3qAso9/xaca2fS607PgwRauQTk1yj32ZaSfIT2oQXgzhYC89C1XgHZqZltEYBabrky14UaSYctK6XJvNtCufa2CEBHBe+Q8NsS6nuozzPFEXYAmConBGIgybYCoKJgMB5HACTipVsH0gaKqiJ/LHdP9yiVtU72H4lSlfFCUWawFnsoaG3G7jjq2spWP8k5IegF+1gT8moeG5BVQN19zxwA0rLewsZ2wpUwdlNdquAdWmmYezq0thuK163Dw0NpYRcBrscEuqauzMitw61JAM2Ds86mFUHncChk7TGK3xwAcTZD+QKUAnA4CYAG7FtS3yMA0W7IAbBgA+4c4wydg2jyw5gWbpYEvCZFya32EYBKAma/m64I27+TBIQDMGklQ//jpm7kpnYcavBHdDxATKJNWOdEZ9wveRwpllCHnGFrV9i9mCN57bbddFV35vIwG+GHuQAI72k9bz1PBMhWajY9NgCUUnMnxg/qGkb0WV17A+IRDCcCsNQG1K7MIZ6pPgmAaQkAcxdTyh7VovSC9QHTABjPAuChI/KNdsXX0ZsBwK3iQQxAL79wpQBUvkJMzRTymViNTP8OB/UpsTlpxdi3wCdxBdVlup8RUoBQ10t9qHo93+/1btqXoFVbIw6PYEMGdmOg8QsJ0gs41qcapB6GhnvXujKqj5GQZvj3eSTg8O0Q9jG+dZ5sCUDqO1t1wZIM2XAHFTwUcmTH6GFHBYMErE8DoPICSAWnE+RfnbTwYfnjGJYob5ohVToJlcfCzuhh98h4Z5YKnioBjQp2sYXSbYYXTDPacg6iN7e4cCUAfINxDQXAE4gCt7njlQGgSsmC38HZJeKvN0avF4Qb3mvN/1nFL2JOubpJIrcsfBz1LlWA2EScL/VvlPlHJSNYCAIf6rzsdkksuNwJ2dra4eWcDsDDt2zND5VNrtWWY5XvkCNrJKCypYdsh02XgNoL8Ca4GMfDY+bFhpOckB1kEtEJGTpSseCEgD1Yp0ke5/2J+kQnZAIAczZo6tp3fDHCksPOFAHIHrvwgkknoAcVzwTgr0ig6AIrLgdB4jnIqWBQyXFLZe9FAanUERp+0EkDfd1Y0YK4fXpkMmQCjnRwAkM9ClL2WOg0fg1FLjbigGyYNqXjo1hUTjCc600JAJ9Psp6GLgBLnRDyLhR/MHxL6y8jIUTtDpU29aTs8phVmAVA3M+nVAIq5LNCmuCGHLKHciiOIKcWHmFeK8KFDfUhLu8dH97m3IBpABxuOU5JnS+yladhtrSRnVPBDg0D97bjkPo8+ZKFKwHgOTPRXLQ3RhFIMg83b1PeCO3RhTxgzYdS9W73hrPtSYZ5nErPhh3Cb+TkqRIGdfcDwDkKN1bIqIKVs1ynKhGqSO/V1Ivgl+UDlgGQXNv61mHO1KiXAZCtKkFE4xZOVrgwAI8dV4J/rR/WXULVpcKMCJrIA+LFDjkycFgeVvY4UnObE0Dq0o5kgQt7Lj19qL8r6ZF5ADh0XDl1m3FOuDFHPh2AyssqkNh0xukAbMqSkBpqw2vcvQgjcYTAbaZhtlGXRqoiPwIngnQwoY6sQtDP15jxV2gZiEnUlKQKqhsgl41Uc0sAYIsbXdaTGxDfvS5pdw89lT7WBb86mEcCxkqz5TiGMgAy6NI4FwnZEY9xh1F6exsP86d3g1T1gg04lQfUcYbDes4zKLkNMW3lXtVzYTBmNF0bMH+gS0RrQzEHQPG7uf6Oq13wtnZyACzwgDtD5Yc5Xy5buBIAUlHc2HblAOn2EyAwUADc/j1QDYooCT8wmvUaMvlRJt4qwVWLaBP0siIm6KUVAAR7GVLQug7Tr12oRquXRFp3u1Q6DHDDVrUqH3UuJwRo/i0IejivWS6u7mFUHCysneMdoxbhZxqe852UAh3H7rmAhc6F6XPn17+KSENu4ElgjkgWlivhIR6Suw2+tWOn64C9kk2Q8PSdDN3sBy+e9rt7C+r6adkpjt2UCPfm1XnSnZ2SE24V8huKAOSUaN2WlxAI0WCzpxu7I4i/UaD3ZECpFvTa0E+3rWrdKCySRBM6Rm8HOu2la14L/IV/vIbdWds3kO3lB7Tda81LtAaeQwIqsnM4PYtpOMynBw31mH22YflHJZebzLrqU0xJUCqbTdmVSyYwLF+C4dTcqLIvlC9j8VQlSVjlM5iWkKUAWFFEjAkHQz7WTWCysXBPo23En9MPkDa0FLXn1M9sSsdAtgWBnoFtC2n/TKhD6l1eYnlJlxry+mQ74m5MWbcW3GCD/Mq8APw8/swJqVSY7msCjgrTKSPQ5KOiCIyKurUR2RJzppIbM3tR5vqRUnkdV40EtkO+3/ZNWfBnAH4KADwXdXG8AQSoQF/sTIO7qWyX9T9IsJ3uJaTETBd/wicO8n3rg0A0sMQuwEG37V9ja6KvSwC4/vmpPSoA7qIKzvXm4O68WCWpjUDeF728AZuvez82FtkNxI7iDjVQFW8FYL41R/Pt58f2WAa2P6TC9PMDEIE3gclVqan20JEmYn6f2I53m0sx/eVtlhQA1YhNet8dfF0GwLD6hed9fnaPYHjeRoe6MlGDSrQCKbcgVQ0CUQeP8mWZkyTa0vZKAlcFHGJkub9XArCkN0wT9sktDPhY/FP+x8Kndjif2B+b+k/2s2Zz1rmcY8Lil8xB5Y0CcnOefM15hriF/CzNhxMmIv6uZ1MtLmpYvM055uv01PKwR/m7OrXo1S0Gx8D3YXOEWX7FsjeIg+1cr4ESgkBn5WACAKufe3M8lnFXFU3KVYtA3SNwDH1d6siOBB8RfwA/yHHARpX174gDLJeAg+UNPNmk8/2j8r//VWkOHmD8A4a6amhnwjf2j2bzH4NPY8gu+apLNFdtxFwTlGBufpQ0FuyK7zZu29YuR+Cjv4tDeiDbxvdtMLWNG9R0cYsujb+Hb89WqVS+hf/yH6/wP0cPdN2jhT5+5O3ZYJwjFQPdgsxG1d41VicliyGwkVEbdmwsD6DJ3K0CS3YuwJ0Jcaim0b327eFvATaRCQ/+/pEAuGIe+ZEDQmDB19b8tdXwAS5cKcH7PH97zAAMqU/vz7j/BZdRxluXUZebqTXmx5+zO53eXhGDelnQyI0AWOjI7ldA23PVj/uY5wWZ0O/CjwHAIxRzldW1tbVVfuwr+umvhPuRj0zoWmXJV4bz4arshz+U/W0Vl63yaXXj9PRu6bhZHOz5oBwRyGXoXbdHapOG+dryotNSOoKSNoKJDxG5thpYenW4gxu0XSIF/U6qwgcDIMJvdU2/KGv7fImVikI9N7yJKsvVwhWANtLvZdq2Ej7Bv61+kgB8dVCh7TIDlRudDr3Dn8AT5hjHj3Op38nBEIepAYsPVC7kvkA3o+71Fg5ImYCU1ouI8XfuSoWHASDAr7Lv+74ozvOfrFaaZPdVbMGeP+el51SdCDJQD0/C/y3+7X8ZnE+0ATpVeleOHhcAQQR+XScZaDOEd+qqv+5MNYyImhYMaQScZ0A+Cew/AnkIUHuCuYX/NDkp6W+YAyMc4IcEIJyu+aSsOjlBu29lX5SMrs6DhwUu/IRBVjpWSe0v9YJ/GgBC6PUFNpE0CMRtfw5v29wJdWqgl7pCT4/FNWhvEBjgc0S9m8v6NSXH1Dy7F0yN2uq/0Az0QwJwBZ7wqt2LLw9BklLm9yd07aNZ3sECEpCkbelgY2AeAFZWKo8NgOiIkAyMWqlukAEVj/XeiATBxGgbp6caJbtdmoMw6l53ezC6XTT4Lrkn27hlEi1xC7geyb+D8KEBuKJETZLkenMlulHrE6GYI3vtyXP4FmG1Pxdwwn0/mj5mq2C0EXy/+dgAqBB4M4oubFs16A11rSRFUIy5bRP6JDobSPVZKhA1LmztF3TrPCABEPpZ4q5dybgvOmdd0LZK9fM8/h4AgEfS9SCErQZOd4YCHirIjqxNc4iPwgAnuQAA5W6edktU8nv2Z97sCp1kXm95RXM7lWWTPHg+ksTmhw8DYPh/w79QtZup9AUJBc4IQHBk20E72EqKvfIBk7RNJBF8CWaa4r5I3UBsn0s9ZWSnvhpl6kNL1PPiWi8ZgBWUfr5Rt+B3gDm4OkUq4XM+IsU52Rqkv881SeHgTBqrcwBwBeY+HwAf0Fc5Mrc0S0PMC0AmpG8v/cCIJyoBOASP1W79TNgKFJpKdmr4sRHpnbKxbS+oXLL4pLEFpxe1O/1shKUlr5ucAvigAFQ2GIma1YqNdqxOEoE+uZurtDNv82g6AOdxHo6aPotdGPs47L/7qwrx4RIBCG8XDHyH6IfVpUpAfWr1w4cDEBD4CqscuwEIQbMbIvUahKzTIBi5j6lsrxoUjOBO1IXO9fNtUFtOVliNKkXqL8KC/l2+CoaHppSdv6rVEzkQTyYBcA2ZwVWW3hMf+QIArISk//2yvz3hCx7NBcC5VDCwmL42JJSLsyz+5ki/yorafF8G3QUg6sDvUQ1Ho3HL7L6ZYnkWiMEbNN/QkeX4RUYZpT/++KNr8Y0gpttG2QftOcB/dlAL+8CdeLJxLxSCJij+0Pw7CD8CAJ+ojeMrIvi2Eq5Nkn9rcNBRk/d2j2YBsDJ/KATEb2GszqmBFwGgodQr+of95bA8IPYStUShfVc/HIDQD4hcEeBjkpqEyhAbsNQpePHzzxi8aPujAHIGdZAtwDImgBtZfO3RyA3IadVb89wta/uwOTkWyr0Oi+bfwwBwzS885sn4gzUlLcabkyfNyYiYG4BaBArX21mnZA4JtQgANaO0ol37JQHQGrN+aH4IlwBAUsNvqMeGjxB0quyg6/QWB89u0LYDjxZkXOIHvq8svhuy+PygQK7xNlxyl2ZsEgPHdbHN74tJ+HsAFVx4WVesWeiCDwMWaCBWmoF61StLAWBluguysiQAstOrAVh5QAAmBoDv4WcXAYihWBSCtz9Dgl5Ndp8n/Lzt/zMYIeAgVqzNvDaXWqJ87Pp5wYd+Sw3sPrdnPsOvh9r3+1Lr76GckFUIufkiwluZJP/WKqucLaMdl8lh4UUACKTh2mT8zRX5m18CwsQU7pQETB4AgE0DwKOlSEAMDIev0BKs3yAEW3Fhs/oYdkmqjVnqYUQXB/Rjixytyzo4G9dOvFiKPnZsLhT8bl+fhzL74KF5wKNQJarnbemJfMiKWuopxtlCAAQcqwUKOBsIu53oJp2V5QGwsoLUXA6A0YMCEK+5sgQAkkI8p7YtN1EwGl84e84YOHqtfi3Q1l7B4gPk1frYw9f5rurChRvJEfwmOL8PSERXJDtWmYI/FHlHeARF7aY6BwsBEETgqua4zVidl4Sek4ZRcn3N3N7Kk2jZAEwKACR3eG3l6MMBSC4p6WGiAIE5yYHIqW9qnZzU5Dg5aXlenIrj5IYhHgi/EZTdafi9Cj8qAHNBuWnqkCgYwF9C+SuVcEkAtK7BGpJo6FCya+TP6UfOBmCFZCSymBaA/oMDsKn41YWeljfpDyiXCIK3UCMMYpCtuDQtFYby84lHMfpq6LZQixiC3/mstX4wAGIIZEZgFjOi1wgr/tTHtiAAhRm4SqFBtXHjHBTgnABc0dzc6gMCMCoH4PR3dX4AhrBLB0DwNWvi3iiAnQhbRWRN2Y7TOTjV6OPsZ2hnB/AL/zZ7rR8KgCsq+6lE8pntY5E98+ewzRYFoPB84Gk9UVkRa+HKZwAWIfjqNfdQu6FoXO2iVRB5ZXq5IBnBbSHKhtB3W//mXJ1+Hib1IQBYodBAWfwDDLHVPIe0CkJrmQAU3I+fqFmshfMGKWY7If8ZAFaWDkBwRUATN1kMohzESAh4Fy3PxV9O3eYhCJJvjG0tewp9r1H4zVK+DwvAb/EJcV5EIRsw5xknyczoxOIAZNG+WA7CJwlA4mTgf15wB1jaHRgbwkRBzXoaaZqWiL2U/JNajTO2lOhD9KHXcf5qbt7uIQBIiCkkBEYJRdRXXG4wmR1jeg8A4lXWJOm4wLfnA2DySACIHjFi8PzX16ph7CWjEFmsMXAtv7VaLU8O+L0FGzDADsEYOIZ0LCX5DPoOvlqEOH4AAOJZi/t2EvxWKgV20K/M0o3vA8CKkYH4ejYX099TbUAgGsskYPQRAbhAKZc311GvzlkOfl+v641P28g9Y0IgIXGkEitHlHpPaYAJ76IOQRL1jb++aJLqfbUgVJYOQFgeEn7K12BBSPAzgaQjqyH9yhwJeu+hgl0GaD9cpgoOjywAk4cGYFgA4LfLlYASgwjC13WztScG336+wTgI7kxDgxLvuzc/Y3TOHPX6VxJ9C6LvwQAIzz4pKGDUghURIVk1wYmVcOkAFApYXWZtfiE4QwKuYAhkigSsfPhYqawcTQFgc4GAiLfAgzs4VylTjML67ewB2PuesQea/PzgvZTlsgGIsbWkCEA/2Q8F1ioMEb8yV3bAwjRMRZUgJauryg2e60ozAVhhYFcUw1kmAZf1Gk8AoP9ELdzR0bIB6IAQrMIXL/76+vXrIhApL+H167/+9YUWeAfn7wG+hwOgz6FqB4H4u+MKwE/7WAmyEi4dgBRG0LEQg8W5ETgFgBUmN/39VX+SBKysUgLzh43K/spECbi6wlOY726893mEr87/58BRzi8Ai2rAj+cH75rShXn1Ye7C0qvi1iItAfNVcYkkQ47mrnRYOBRX4Yv76hv7ig+a0xWeYgPqKN/qqlbBfg6AK6vRMgak6hYA2NQAXCQ/1XvvB3mAYu3g4GCy73zw1cHBEvzV5QKQnU9dkhbliUCHjqt8++1RuHQAkg+knqIatgDl6MMBGH0MAIIknQBAXwFw/6EBKKF2/urcjlevXn0w8B4MgOrp6wqrAgCj/fe41mIANBnYSTEIONdDm0cC7i8NgMXE9hwAczSMBWDlIwHwIcfSAYgGoK3ILSkbeB+eYsGE1P2SznXRApkkC6ngPBH9HhIwKXtf5gDgymcAlivgRHGAE8rRF0fgQin5R9NS8pN5KNx5ALjyvgBMSkSg7hqRTFfBnwE4Ty1/4vq9q2vliagPBkCVigU18c4AQzCZtzfWPDbgip9XwQaA/lKckH1jyE4A4NpnFTwtCYW1L1a9VdYW703w/gDUiZyrE8qC5/GEpwKQaRgrAYs2ILk9T9Y+cKxOAaA/f3b3pwVA/fS13YUpz0dY4f/ET0r7ET0EAPf5Ya3owaEF/GHeUP60UNxRheBRURnRRQAuj4hOJtiAT2gK+3Mml31SAFwJA2PjUJo96trKipE+7+sIk1+7NidluDZdBfrNpXRGmOgF7x+tLGUcTZKAk5offvIAxJyWVen3rlmu2QVF5eEk4NHs5kSV+ZoTTTxu5ejoaOWoCMAHqwkJS7Jh5q8P/lQASAphPxEbdu7rCox8bujiV5sfgIU81Eg2DVukO9a8CakfAYDRA+cDPgYAYkvoNT+xOQg2yFtBXEr8NSvvFd2bsz3b/pLas80FQP8/JAEfGQCjDwYgZj8lYr9izAFY0a11HfytVd7XuZ4XgLg1/BqH9FdWVvfhv1X9G/XoeigJ+HB1wY9ZAnKx/cpSYGx0HaWgmFQDnQ7FbfvC93k+iwDwyQQSxhAxT5bQoPKjADD6NAC4NDGq+rIBBawT76k34Jq1wKgg6aEl4CrvSlI6/Pl88D+IDfipALBS+cCeihXb/zThzpQV65ZEvg42rVXm7nX/wQD8WDbgxylK+iwB58x+Iqu8qR4AEdC+Kgrhfr3vvfXByjJ6RCdLomEsAJOPVJSU+2H1MwBzS+Wb1APhfEAisjX99sMPgN9iseDmLAnYXEpREnfk9cOPCUBOhPCX0pzocRmAOp+oYhKcHUm0H4Yf9lQWAKCOhHAFF1St6h+wgHXOROK52rNV0KishB+zLBP3mMJrfgZgOfMrKz4q1PRKl2IcrSwhx2FeAHLH8+ak4OrqkgBI44ePC8BlNah8NMIPA0IVEXmzS39kDcMlbAa3iArW+zQU/+LP+xTnAyDlN3zc/oBHyJkdfQagLCqq+JGJvFUc2aAl4+qHb8i6WI9oFoH59Cbfn9uCX6xJ+YMDUEdC1j5LwCKHvaYTrwoljyY1cD/8qAAEuexP6xH9Q7hcAKoeYOzxJ8nyAbgWqmzp5WzT8Hjkn209kCRlAQ7dgWj/6CMDUPg/hebGleU2KTcb1cDkEt/u/LTMPadWdY3V6jI2qnlEzu+as/dBZWJmlP/hEvBosbJMnf2VFDjA1Q+tiiu5SYqxkFuMm4JVlrh73Oq+cnr3+Ycw/AxAwbf5orvQyqTEgCSZq/nLUgFIyTOktp7oPATFVK59cGH6pB0FH2LPwqPcHoVHnwFYbF2STOs3QEDA/gSVj6mCyRNei0RliDYW5o1hLbRZ4RFl/Osflrvxtz7jygec+vFKQFPoOPFBHSk9XfnwbK9Fe8Pw5kvY4ALbtPmLeZELATD882xY/chGMpdpvJos4VHihkT+gt2xlB34xPjE87MYi6jgzwD8j425tt4AI32lsoxwi7/Y9hgV7k/pr67peu/V+W0oau62Vnkcj8l7rE5wZb52Pyvhf4olAtA+ecLal3JkK+EnObzHnYM6m9c4WophvrgRDnycZaSTRT3xo0rlMwDDP3QOwn60jGKSB3xD3B7Rq+EnKgIfNwCXEOd9qPlVcgXqa5X/mDnwGYAPYgOibb/6BxUrNhyX7K/N5os+A/DPGYpL/qgA1JtZcoq2bleVfJIy0Hu8lSDRH1UCWvm3yq1pnqh48KcoA71HnIoPXNnRHzNR1rbF5xJlXbZc+QzAx4TAP+jQO6bbLZhWtEhc+/SUsPeY6zFX/piJ2pVC7p9G4CfoiHjh5/Gf4cidZryYzpBQ5uynBsD/BzWka5Z2/tdxAAAAAElFTkSuQmCC';
 function yirHeader(title,sub,tagTop,tagSub){
-  return`<div class="hd"><div><h1>${yirEsc(title)}</h1><div class="sub">${sub}</div></div><div class="tag">${yirEsc(tagTop)}<span>${yirEsc(tagSub)}</span></div></div>`;
+  return`<div class="hd"><div class="hl"><img class="lg" src="${YIR_LOGO}" alt="Florida Gators Strength &amp; Conditioning"><div><h1>${yirEsc(title)}</h1><div class="sub">${sub}</div></div></div><div class="tag">${yirEsc(tagTop)}<span>${yirEsc(tagSub)}</span></div></div>`;
 }
 function yirFooter(ctx,page){
   return`<div class="ft"><span>Sources: Catapult OpenField GPS · VALD ForceDecks &amp; NordBord · AMS lifting maxes. Weeks are Mon–Sun; Rehab-tagged sessions excluded from load and speed.</span><span>${yirEsc(page)} · Data through ${yirLongDate(ctx.latest)}</span></div>`;
@@ -4350,6 +4367,210 @@ window.yirShow=function(mode){
 window.yirRefresh=function(){yirShow(_yirMode);};
 window.yirPrint=function(){
   const fr=document.getElementById('yir-frame');
+  if(!fr||!fr.contentWindow)return;
+  fr.contentWindow.focus();fr.contentWindow.print();
+};
+
+// ── WINTER PLAN ───────────────────────────────────────────────────────────
+// 8-week winter progression leading into the next Spring Ball, built per position group from
+// last Spring's Catapult GPS weeks (Sp W1..): player load, HSD (16+ mph), accel and decel efforts.
+// Uses helpers from the Year in Review block above (yirPW, yirGroupWeekly, yirChart, yirDoc, ...).
+// Targets are weekly TOTALS per athlete, expressed as a % of that group's average Spring ball week.
+const WP_WEEKS=8;
+// % of Spring-ball average week. Week 4 = deload, week 7 = full spring-ball dose, week 8 = 110% (there is a week off before Spring Ball, so no taper).
+// HSD (sprint exposure) and efforts build more gradually than load. Edit these to change the plan.
+const WP_RAMP={
+  load:  [60,68,76,62,84,92,100,110],
+  hsr:   [45,55,65,50,77,89,100,110],
+  accel: [55,64,74,60,84,93,100,110],
+  decel: [55,64,74,60,84,93,100,110]
+};
+const WP_TYPE=['build','build','build','deload','build','build','build','peak'];
+const WP_TYPE_NAME={build:'Build',deload:'Deload',peak:'Peak (110%)'};
+const WP_TYPE_COLOR={build:'#2F5DA8',deload:'#F59A3D',peak:'#FA4616',taper:'#7A3E9D'};
+const WP_SPRING_COLOR='#9CA3AF';
+const WP_METRICS=[
+  {k:'load',  name:'Player load',            unit:'AU / week',      short:'Load',  step:5},
+  {k:'hsr',   name:'HSD (16+ mph)',          unit:'yards / week',   short:'HSD',   step:5},
+  {k:'accel', name:'Accel efforts',          unit:'efforts / week', short:'Accel', step:1},
+  {k:'decel', name:'Decel efforts',          unit:'efforts / week', short:'Decel', step:1}
+];
+let _wpMode='all';
+
+function wpRound(v,step){return v==null?null:Math.round(v/step)*step;}
+function wpMonday(ms){const d=new Date(ms);d.setHours(0,0,0,0);const dow=(d.getDay()+6)%7;d.setDate(d.getDate()-dow);return d.getTime();}
+function wpWeekDates(startVal){
+  // startVal = 'YYYY-MM-DD' of next Spring Ball day 1. Week 8 ends the week before it.
+  if(!startVal)return null;
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(startVal);if(!m)return null;
+  const sMs=new Date(+m[1],+m[2]-1,+m[3]).getTime();
+  const w1=wpMonday(sMs-WP_WEEKS*7*86400000+86400000);
+  return Array.from({length:WP_WEEKS},(_,i)=>{const d=new Date(w1+i*7*86400000);return`${d.getMonth()+1}/${d.getDate()}`;});
+}
+function wpMedian(a){const s=a.filter(x=>x!=null).sort((x,y)=>x-y);if(!s.length)return null;const m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2;}
+
+// Spring baseline for a position group: average and peak WEEK (per athlete weekly totals).
+function wpSpring(players){
+  const springWks=wkbAllWeeks().filter(wk=>wk.startsWith('Sp'));
+  const gw=yirGroupWeekly(players,springWks).filter(w=>w.n>0);
+  if(!gw.length)return null;
+  // sessions per athlete in each week; drop short weeks (breaks, one-off sessions) from the baseline
+  const sess=gw.map(w=>yirAvg(players.map(p=>yirPW(p).grp[w.wk]).filter(Boolean).map(a=>a.n)));
+  const med=wpMedian(sess);
+  let use=gw.filter((w,i)=>sess[i]>=0.75*med);
+  if(!use.length)use=gw;
+  const out={nWeeks:use.length,nAllWeeks:gw.length,weeks:use.map(w=>w.wk),sessPerWk:yirAvg(use.map(w=>sess[gw.indexOf(w)])),avg:{},peak:{},peakWk:{}};
+  WP_METRICS.forEach(m=>{
+    const vals=use.map(w=>w[m.k]);
+    out.avg[m.k]=yirAvg(vals);
+    let pk=-1,pi=-1;vals.forEach((v,i)=>{if(v!=null&&v>pk){pk=v;pi=i;}});
+    out.peak[m.k]=pk>=0?pk:null;out.peakWk[m.k]=pi>=0?use[pi].wk:null;
+  });
+  out.nAth=players.filter(p=>springWks.some(wk=>yirPW(p).grp[wk])).length;
+  return out;
+}
+function wpPlan(sp){
+  const plan={};
+  WP_METRICS.forEach(m=>{
+    const base=sp.avg[m.k];
+    plan[m.k]=WP_RAMP[m.k].map(pct=>({pct,val:base==null?null:wpRound(base*pct/100,m.step)}));
+  });
+  return plan;
+}
+function wpPosList(){
+  return[...new Set(PLAYERS.map(p=>p.pos))].sort((a,b)=>{
+    const ia=YIR_POS_ORDER.indexOf(a),ib=YIR_POS_ORDER.indexOf(b);
+    return(ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b);
+  });
+}
+function wpLabels(dates){return Array.from({length:WP_WEEKS},(_,i)=>`W${i+1}`);}
+const wpFmtMetric=(m,v)=>yirFmt(v,0);
+
+function wpChart(m,sp,plan,w,h){
+  const vals=plan[m.k].map(x=>x.val);
+  const cols=WP_TYPE.map(t=>WP_TYPE_COLOR[t]);
+  const avg=wpRound(sp.avg[m.k],m.step);
+  return yirChart({w,h,labels:[...wpLabels(),'Spring avg'],rotate:false,padL:34,padB:20,padT:20,
+    series:[{name:'',type:'bar',values:[...vals,avg],colors:[...cols,WP_SPRING_COLOR],color:WP_SPRING_COLOR,labels:true}],
+    refLines:avg!=null?[{y:avg,color:'#6B7280',dash:'3 2'}]:[],
+    legendItems:[{name:'Build',color:WP_TYPE_COLOR.build},{name:'Deload',color:WP_TYPE_COLOR.deload},{name:'Peak (110%)',color:WP_TYPE_COLOR.peak},{name:'Spring ball avg week',color:WP_SPRING_COLOR}]});
+}
+const WP_CSS=`
+.wtile{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.wp-note{font-size:7.6px;color:#5B6472;line-height:1.35}
+table.t.w th,table.t.w td{text-align:center}
+table.t.w th:first-child,table.t.w td:first-child{text-align:left}
+table.t td.pc{color:#6B7280;font-size:7px}
+table.t tr.sep td{border-top:1.5px solid #CBD2DC}
+`;
+function wpDoc(title,pages){return yirDoc(title,pages).replace('</style>',WP_CSS+'</style>');}
+function wpFooter(ctx,page){
+  return`<div class="ft"><span>Baseline: Catapult OpenField GPS, Spring Ball weeks (Sp W1+). Weekly totals per athlete, position-group average; Rehab-tagged sessions excluded. Draft targets for staff review, not a prescription.</span><span>${yirEsc(page)} · Data through ${yirLongDate(ctx.latest)}</span></div>`;
+}
+
+function wpGroupHTML(ctx,pos,dates,pageNo,pageTot){
+  const g=PLAYERS.filter(p=>p.pos===pos);
+  const sp=wpSpring(g);
+  if(!sp)return'';
+  const plan=wpPlan(sp);
+  const tile=(m)=>`<div class="tile"><div class="l">Spring avg · ${m.name}</div><div class="v">${yirFmt(sp.avg[m.k],0)}</div><div class="s">${m.unit} · peak wk ${yirFmt(sp.peak[m.k],0)} (${yirEsc(sp.peakWk[m.k]?yirWkLbl(sp.peakWk[m.k]):'—')})</div></div>`;
+  const panel=(m)=>{
+    const p=plan[m.k];
+    return`<div class="pn"><h3>${m.name} <em>— ${m.unit} · W1 ${yirFmt(p[0].val)} → W8 ${yirFmt(p[7].val)}</em></h3>${wpChart(m,sp,plan,470,172)}</div>`;
+  };
+  const th=Array.from({length:WP_WEEKS},(_,i)=>`<th>W${i+1}${dates?`<br><span style="font-weight:400">${dates[i]}</span>`:''}</th>`).join('');
+  const rowType=`<tr><td class="b">Phase</td>${WP_TYPE.map(t=>`<td><i class="ph" style="background:${WP_TYPE_COLOR[t]}"></i>${WP_TYPE_NAME[t].split(' ')[0]}</td>`).join('')}<td>Spring avg</td></tr>`;
+  const row=(m,first)=>{
+    const p=plan[m.k];
+    return`<tr class="${first?'sep':''}"><td class="b">${m.name} (${m.unit.split(' ')[0]})</td>${p.map(x=>`<td class="b">${yirFmt(x.val)}</td>`).join('')}<td>${yirFmt(wpRound(sp.avg[m.k],m.step))}</td></tr>
+      <tr><td class="pc">% of Spring avg</td>${p.map(x=>`<td class="pc">${x.pct}%</td>`).join('')}<td class="pc">100%</td></tr>`;
+  };
+  const warn=[];
+  if(sp.nAth<3)warn.push(`Only ${sp.nAth} athlete${sp.nAth===1?'':'s'} in this group had Spring data, so treat the baseline as rough.`);
+  if(sp.nWeeks<sp.nAllWeeks)warn.push(`${sp.nAllWeeks-sp.nWeeks} short Spring week${sp.nAllWeeks-sp.nWeeks===1?'':'s'} (fewer sessions) left out of the baseline.`);
+  const notes=`<div class="fl"><b>How to read it:</b> each bar is that week's target total per athlete. Week 4 is a deload, week 7 matches an average Spring ball week, and week 8 goes to 110% of it because there is a week off before Spring Ball. HSD and efforts build more slowly than load because sprint exposure is the main hamstring-risk driver. Baseline = ${sp.nWeeks} Spring week${sp.nWeeks===1?'':'s'}, about ${yirFmt(sp.sessPerWk,1)} sessions per athlete per week, ${sp.nAth} athletes.${warn.length?` <b>Check:</b> ${warn.join(' ')}`:''}</div>`;
+  return`<div class="page">
+    ${yirHeader(`${pos} — 8-week winter progression`,`${sp.nAth} athletes · built from Spring Ball weekly averages (player load, HSD 16+ mph, accel &amp; decel efforts)`,'Winter Training Plan','Draft for S&C staff review')}
+    <div class="wtile">${WP_METRICS.map(tile).join('')}</div>
+    <div class="row" style="grid-template-columns:1fr 1fr">${WP_METRICS.slice(0,2).map(panel).join('')}</div>
+    <div class="row" style="grid-template-columns:1fr 1fr">${WP_METRICS.slice(2).map(panel).join('')}</div>
+    <div class="pn" style="padding-bottom:3px"><table class="t w"><thead><tr><th></th>${th}<th>Target</th></tr></thead><tbody>${rowType}${WP_METRICS.map((m,i)=>row(m,i===0)).join('')}</tbody></table></div>
+    ${notes}
+    ${wpFooter(ctx,`${pos} · page ${pageNo} of ${pageTot}`)}
+  </div>`;
+}
+
+function wpSummaryHTML(ctx,positions,dates,pageTot){
+  const rows=positions.map(pos=>{
+    const g=PLAYERS.filter(p=>p.pos===pos);const sp=wpSpring(g);
+    if(!sp)return`<tr><td class="b">${yirEsc(pos)}</td><td>${g.length}</td><td colspan="11" style="text-align:left;color:#6B7280">No Spring data</td></tr>`;
+    const pl=wpPlan(sp);
+    return`<tr><td class="b">${yirEsc(pos)}</td><td>${sp.nAth}</td><td>${sp.nWeeks}</td>
+      ${WP_METRICS.map(m=>`<td>${yirFmt(sp.avg[m.k])}</td><td class="b">${yirFmt(pl[m.k][0].val)}</td>`).join('')}</tr>`;
+  }).join('');
+  const lineCols={load:'#003087',hsr:'#FA4616',accel:'#1B7F4B',decel:'#B3123A'};
+  const chart=yirChart({w:430,h:262,labels:wpLabels(),rotate:false,padL:34,padB:20,yMin:30,yMax:120,ticks:4,yFmt:v=>v+'%',
+    series:WP_METRICS.map(m=>({type:'line',name:m.short,color:lineCols[m.k],values:WP_RAMP[m.k],width:1.6,labels:m.k==='load'})),
+    refLines:[{y:100,color:'#6B7280',label:'Spring ball avg week = 100%'}]});
+  const wkRows=`<tr><td class="b">Phase</td>${WP_TYPE.map(t=>`<td><i class="ph" style="background:${WP_TYPE_COLOR[t]}"></i>${WP_TYPE_NAME[t].split(' ')[0]}</td>`).join('')}</tr>`;
+  const th=Array.from({length:WP_WEEKS},(_,i)=>`<th>W${i+1}${dates?`<br><span style="font-weight:400">${dates[i]}</span>`:''}</th>`).join('');
+  return`<div class="page">
+    ${yirHeader('Winter progression — all position groups','8 weeks leading into Spring Ball · baseline = last Spring Ball weekly averages','Winter Training Plan','Draft for S&C staff review')}
+    <div class="row" style="grid-template-columns:1.25fr 1fr">
+      <div class="pn"><h3>Spring Ball baseline and week-1 start <em>— per athlete, weekly totals</em></h3>
+        <table class="t"><thead><tr><th>Group</th><th>Ath</th><th>Wks</th><th>Load</th><th>W1</th><th>HSD y</th><th>W1</th><th>Accel</th><th>W1</th><th>Decel</th><th>W1</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="wp-note" style="margin-top:3px">Wks = Spring weeks used for the average. W1 = week-1 target (starting dose). Full 8-week targets are on each position group's page.</div></div>
+      <div class="pn"><h3>Ramp shape <em>— % of Spring Ball average week</em></h3>${chart}
+</div>
+    </div>
+    <div class="pn"><h3>Weekly structure</h3>
+      <table class="t w"><thead><tr><th></th>${th}</tr></thead><tbody>${wkRows}
+      ${WP_METRICS.map(m=>`<tr><td class="b">${m.short} % of spring avg</td>${WP_RAMP[m.k].map(v=>`<td>${v}%</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <div class="fl"><b>Method.</b> For each position group, the Spring Ball baseline is the average week of Spring (Sp W1 onward), using each athlete's weekly totals for player load, HSD (16+ mph yards), accel efforts and decel efforts; short weeks with noticeably fewer sessions are left out. The 8 winter weeks then climb toward that dose: week 4 is a deload, week 7 reaches 100% of an average Spring Ball week and week 8 goes to 110% of it, because there is a week off before Spring Ball. HSD builds slowest because sprint exposure is the main hamstring-risk driver. The percentages above are plain constants in the AMS code (WP_RAMP) and are meant to be adjusted by staff. These are weekly GPS targets only; they do not replace lifting programming or individual return-to-play plans.</div>
+    ${wpFooter(ctx,`Summary · page 1 of ${pageTot}`)}
+  </div>`;
+}
+
+window.initWinterPlan=function(){
+  const sel=document.getElementById('wp-sel');
+  if(sel&&sel.options.length===0){
+    const opt=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;return o;};
+    sel.appendChild(opt('all','All position groups (summary + one page each)'));
+    wpPosList().forEach(pos=>sel.appendChild(opt('pos:'+pos,`${pos} only`)));
+    sel.value=_wpMode;
+  }
+  wpShow(_wpMode);
+};
+window.wpShow=function(mode){
+  if(!mode)mode='all';
+  _wpMode=mode;
+  const sel=document.getElementById('wp-sel');if(sel&&sel.value!==mode)sel.value=mode;
+  const st=document.getElementById('wp-status'),fr=document.getElementById('wp-frame');
+  try{
+    _yirPWCache.clear();
+    const ctx=yirCtx();
+    const dates=wpWeekDates((document.getElementById('wp-start')||{}).value);
+    const allPos=wpPosList().filter(pos=>wpSpring(PLAYERS.filter(p=>p.pos===pos)));
+    if(!allPos.length){st.textContent='No Spring (Sp W) GPS sessions found yet, so there is no baseline to build from.';fr.srcdoc='';return;}
+    let html,title,note;
+    if(mode.startsWith('pos:')){
+      const pos=mode.slice(4);
+      html=wpGroupHTML(ctx,pos,dates,1,1);title=`Winter progression — ${pos}`;note=`${pos} page.`;
+      if(!html){st.textContent=`No Spring data for ${pos}.`;fr.srcdoc='';return;}
+    }else{
+      const tot=allPos.length+1;
+      html=wpSummaryHTML(ctx,allPos,dates,tot)+allPos.map((pos,i)=>wpGroupHTML(ctx,pos,dates,i+2,tot)).join('');
+      title='Winter progression — all position groups';note=`Summary plus ${allPos.length} position-group pages.`;
+    }
+    fr.srcdoc=wpDoc(title,html);
+    st.textContent=`${note} Use “Print / Save PDF” and choose Save as PDF (Letter, landscape, margins None, background graphics on).`;
+  }catch(e){
+    console.error('Winter Plan failed',e);
+    st.textContent='Could not build the plan: '+(e&&e.message?e.message:e);
+  }
+};
+window.wpPrint=function(){
+  const fr=document.getElementById('wp-frame');
   if(!fr||!fr.contentWindow)return;
   fr.contentWindow.focus();fr.contentWindow.print();
 };
